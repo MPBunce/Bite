@@ -18,6 +18,13 @@
 			remoteGlobalIDString = B17E00000000000000000013;
 			remoteInfo = BiteWidgets;
 		};
+		B17E00000000000000000029 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B17E00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B17E00000000000000000006;
+			remoteInfo = Bite;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -37,6 +44,7 @@
 /* Begin PBXFileReference section */
 		B17E00000000000000000004 /* Bite.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bite.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B17E00000000000000000010 /* BiteWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BiteWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B17E00000000000000000020 /* BiteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BiteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -50,6 +58,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		B17E00000000000000000021 /* BiteTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BiteTests;
+			sourceTree = "<group>";
+		};
 		B17E00000000000000000011 /* BiteShared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = BiteShared;
@@ -85,6 +98,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B17E00000000000000000024 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -94,6 +114,7 @@
 				B17E00000000000000000005 /* Bite */,
 				B17E00000000000000000011 /* BiteShared */,
 				B17E00000000000000000012 /* BiteWidgets */,
+				B17E00000000000000000021 /* BiteTests */,
 				B17E00000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +124,7 @@
 			children = (
 				B17E00000000000000000004 /* Bite.app */,
 				B17E00000000000000000010 /* BiteWidgets.appex */,
+				B17E00000000000000000020 /* BiteTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -158,6 +180,29 @@
 			productReference = B17E00000000000000000010 /* BiteWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		B17E00000000000000000022 /* BiteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B17E00000000000000000026 /* Build configuration list for PBXNativeTarget "BiteTests" */;
+			buildPhases = (
+				B17E00000000000000000023 /* Sources */,
+				B17E00000000000000000024 /* Frameworks */,
+				B17E00000000000000000025 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B17E0000000000000000002A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B17E00000000000000000021 /* BiteTests */,
+			);
+			name = BiteTests;
+			packageProductDependencies = (
+			);
+			productName = BiteTests;
+			productReference = B17E00000000000000000020 /* BiteTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -173,6 +218,10 @@
 					};
 					B17E00000000000000000013 = {
 						CreatedOnToolsVersion = 16.3;
+					};
+					B17E00000000000000000022 = {
+						CreatedOnToolsVersion = 16.3;
+						TestTargetID = B17E00000000000000000006;
 					};
 				};
 			};
@@ -192,6 +241,7 @@
 			targets = (
 				B17E00000000000000000006 /* Bite */,
 				B17E00000000000000000013 /* BiteWidgets */,
+				B17E00000000000000000022 /* BiteTests */,
 			);
 		};
 /* End PBXProject section */
@@ -205,6 +255,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B17E00000000000000000016 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B17E00000000000000000025 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -228,6 +285,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B17E00000000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -235,6 +299,11 @@
 			isa = PBXTargetDependency;
 			target = B17E00000000000000000013 /* BiteWidgets */;
 			targetProxy = B17E0000000000000000001C /* PBXContainerItemProxy */;
+		};
+		B17E0000000000000000002A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B17E00000000000000000006 /* Bite */;
+			targetProxy = B17E00000000000000000029 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -408,6 +477,42 @@
 			};
 			name = Release;
 		};
+		B17E00000000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mpbunce.BiteTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Bite.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Bite";
+			};
+			name = Debug;
+		};
+		B17E00000000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mpbunce.BiteTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Bite.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Bite";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -434,6 +539,15 @@
 			buildConfigurations = (
 				B17E00000000000000000018 /* Debug */,
 				B17E00000000000000000019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B17E00000000000000000026 /* Build configuration list for PBXNativeTarget "BiteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B17E00000000000000000027 /* Debug */,
+				B17E00000000000000000028 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

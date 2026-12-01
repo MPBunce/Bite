@@ -23,22 +23,9 @@ struct PlusSection: View {
     var body: some View {
         @Bindable var plus = plus
         Section {
-            if plus.isPlus {
-                NavigationLink {
-                    ExportView(profile: profile)
-                } label: {
-                    Label("Export Data (CSV)", systemImage: "square.and.arrow.up")
-                }
-            } else {
-                Button { showingPaywall = true } label: {
-                    HStack {
-                        Label("Export Data (CSV)", systemImage: "square.and.arrow.up")
-                        Spacer()
-                        PlusBadge()
-                    }
-                }
-                .tint(.primary)
-            }
+            plusRow("Reports", icon: "chart.bar.doc.horizontal") { ReportsView(profile: profile) }
+            plusRow("Weekday Calorie Goals", icon: "calendar.badge.clock") { WeekdayGoalsView(profile: profile) }
+            plusRow("Export Data (CSV)", icon: "square.and.arrow.up") { ExportView(profile: profile) }
             #if DEBUG
             Toggle("Plus unlocked (debug only)", isOn: $plus.debugUnlocked)
                 .font(.footnote)
@@ -50,6 +37,24 @@ struct PlusSection: View {
             Text(plus.isPlus
                  ? "You have Bite Plus. Thanks for supporting Bite!"
                  : "Every tracking tool in Bite is free. Plus is an optional one-time upgrade.")
+        }
+    }
+
+    /// Opens the feature for Plus members, or the paywall for everyone else.
+    @ViewBuilder
+    private func plusRow<Destination: View>(_ title: String, icon: String,
+                                            @ViewBuilder destination: @escaping () -> Destination) -> some View {
+        if plus.isPlus {
+            NavigationLink(destination: destination) { Label(title, systemImage: icon) }
+        } else {
+            Button { showingPaywall = true } label: {
+                HStack {
+                    Label(title, systemImage: icon)
+                    Spacer()
+                    PlusBadge()
+                }
+            }
+            .tint(.primary)
         }
     }
 }
@@ -75,6 +80,10 @@ struct PlusPaywallView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         feature("tablecells", "Export to CSV",
                                 "Download your food diary, exercise, water and weight history as spreadsheets for Excel, Numbers or Google Sheets.")
+                        feature("chart.bar.doc.horizontal", "Reports",
+                                "Monthly and yearly trends, your top calorie sources, how often you hit your goal and your best streak.")
+                        feature("calendar.badge.clock", "Weekday calorie goals",
+                                "Eat more on training days and less on rest days, with a separate target for each day of the week.")
                         feature("heart.fill", "Support an indie app",
                                 "A one-time purchase with no subscription. Plus is yours forever, on all your devices.")
                     }
