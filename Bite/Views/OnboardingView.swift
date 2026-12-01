@@ -102,7 +102,7 @@ struct OnboardingView: View {
                 .pickerStyle(.segmented)
                 Stepper("Age: \(profile.age)", value: $profile.age, in: 13...100)
                     .font(.headline)
-                HeightPicker(heightInches: $profile.heightInches).font(.headline)
+                HeightPicker(heightInches: $profile.heightInches, metric: profile.weightUnit == .kg).font(.headline)
             }
 
         case .weight:

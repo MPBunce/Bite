@@ -48,7 +48,7 @@ struct ProfileView: View {
                         ForEach(Sex.allCases) { Text($0.title).tag($0) }
                     }
                     Stepper("Age: \(profile.age)", value: $profile.age, in: 13...100)
-                    HeightPicker(heightInches: $profile.heightInches)
+                    HeightPicker(heightInches: $profile.heightInches, metric: profile.weightUnit == .kg)
                     Button { showingLogWeight = true } label: {
                         LabeledContent("Current Weight") {
                             HStack(spacing: 6) {
@@ -94,7 +94,7 @@ struct ProfileView: View {
                 }
 
                 Section {
-                    Picker("Weight", selection: $profile.weightUnit) {
+                    Picker("Weight & Height", selection: $profile.weightUnit) {
                         ForEach(WeightUnit.allCases) { Text($0.title).tag($0) }
                     }
                     Picker("Water", selection: $profile.waterUnit) {
@@ -153,29 +153,43 @@ struct ProfileView: View {
 
 struct HeightPicker: View {
     @Binding var heightInches: Double
+    /// Show centimeters instead of feet + inches (follows the weight unit).
+    var metric = false
 
     private var feet: Binding<Int> {
-        Binding(get: { Int(heightInches) / 12 },
-                set: { heightInches = Double($0 * 12 + Int(heightInches) % 12) })
+        Binding(get: { Int(heightInches.rounded()) / 12 },
+                set: { heightInches = Double($0 * 12 + Int(heightInches.rounded()) % 12) })
     }
 
     private var inches: Binding<Int> {
-        Binding(get: { Int(heightInches) % 12 },
-                set: { heightInches = Double((Int(heightInches) / 12) * 12 + $0) })
+        Binding(get: { Int(heightInches.rounded()) % 12 },
+                set: { heightInches = Double((Int(heightInches.rounded()) / 12) * 12 + $0) })
+    }
+
+    private var centimeters: Binding<Int> {
+        Binding(get: { Int((heightInches * 2.54).rounded()) },
+                set: { heightInches = Double($0) / 2.54 })
     }
 
     var body: some View {
         HStack {
             Text("Height")
             Spacer()
-            Picker("Feet", selection: feet) {
-                ForEach(3...7, id: \.self) { Text("\($0) ft").tag($0) }
+            if metric {
+                Picker("Centimeters", selection: centimeters) {
+                    ForEach(120...230, id: \.self) { Text("\($0) cm").tag($0) }
+                }
+                .labelsHidden()
+            } else {
+                Picker("Feet", selection: feet) {
+                    ForEach(3...7, id: \.self) { Text("\($0) ft").tag($0) }
+                }
+                .labelsHidden()
+                Picker("Inches", selection: inches) {
+                    ForEach(0...11, id: \.self) { Text("\($0) in").tag($0) }
+                }
+                .labelsHidden()
             }
-            .labelsHidden()
-            Picker("Inches", selection: inches) {
-                ForEach(0...11, id: \.self) { Text("\($0) in").tag($0) }
-            }
-            .labelsHidden()
         }
     }
 }

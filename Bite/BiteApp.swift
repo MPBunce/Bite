@@ -20,6 +20,7 @@ struct BiteApp: App {
             WaterEntry.self,
             WeightEntry.self,
             UserProfile.self,
+            SavedMeal.self,
         ])
     }
 }

@@ -104,9 +104,12 @@ enum OpenFoodFacts {
            let servingText = raw.serving_size?.trimmed, !servingText.isEmpty {
             let (size, unit) = splitServing(servingText)
             return (size, unit, Nutrients(calories: kcal,
-                                              protein: value("proteins_serving") ?? 0,
-                                              carbs: value("carbohydrates_serving") ?? 0,
-                                              fat: value("fat_serving") ?? 0))
+                                          protein: value("proteins_serving") ?? 0,
+                                          carbs: value("carbohydrates_serving") ?? 0,
+                                          fat: value("fat_serving") ?? 0,
+                                          fiber: value("fiber_serving") ?? 0,
+                                          sugar: value("sugars_serving") ?? 0,
+                                          sodium: (value("sodium_serving") ?? 0) * 1000))
         }
 
         let kcal100 = value("energy-kcal_100g") ?? value("energy_100g").map { $0 / 4.184 }
@@ -114,7 +117,10 @@ enum OpenFoodFacts {
             return (100, "g", Nutrients(calories: kcal100,
                                         protein: value("proteins_100g") ?? 0,
                                         carbs: value("carbohydrates_100g") ?? 0,
-                                        fat: value("fat_100g") ?? 0))
+                                        fat: value("fat_100g") ?? 0,
+                                        fiber: value("fiber_100g") ?? 0,
+                                        sugar: value("sugars_100g") ?? 0,
+                                        sodium: (value("sodium_100g") ?? 0) * 1000))
         }
         return nil
     }
@@ -163,11 +169,8 @@ extension OpenFoodFacts {
 
         let food = Food(name: product.name, brand: product.brand,
                         servingSize: serving.size, servingUnit: serving.unit,
-                        calories: serving.nutrients.calories,
-                        protein: serving.nutrients.protein,
-                        carbs: serving.nutrients.carbs,
-                        fat: serving.nutrients.fat,
-                        isCustom: true)
+                        calories: 0, protein: 0, carbs: 0, fat: 0, isCustom: true)
+        food.nutrients = serving.nutrients
         food.barcode = barcode
         context.insert(food)
         return food

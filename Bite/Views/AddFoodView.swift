@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 enum FoodFilter: String, CaseIterable, Identifiable {
-    case all = "All", recent = "Recent", favorites = "Favorites", mine = "My Foods"
+    case all = "All", recent = "Recent", favorites = "Favs", mine = "Mine", meals = "Meals"
     var id: String { rawValue }
 }
 
@@ -46,6 +46,7 @@ struct AddFoodView: View {
         return onlineHits.filter { !saved.contains($0.code) }
     }
     @State private var justAdded: Set<PersistentIdentifier> = []
+    @State private var loggedMealName: String?
 
     private var results: [Food] {
         let base: [Food] = switch filter {
@@ -54,6 +55,7 @@ struct AddFoodView: View {
             .sorted { ($0.lastUsed ?? .distantPast) > ($1.lastUsed ?? .distantPast) }
         case .favorites: foods.filter(\.isFavorite)
         case .mine: foods.filter(\.isCustom)
+        case .meals: []
         }
         let terms = search.trimmed.lowercased().split(separator: " ")
         guard !terms.isEmpty else { return base }
@@ -79,7 +81,12 @@ struct AddFoodView: View {
                 }
 
                 Section {
-                    if results.isEmpty && onlineQuery.isEmpty {
+                    if filter == .meals {
+                        SavedMealsList(date: date, meal: meal, search: search) { name in
+                            loggedMealName = name
+                        }
+                    }
+                    if results.isEmpty && onlineQuery.isEmpty && filter != .meals {
                         ContentUnavailableView(emptyTitle, systemImage: "fork.knife",
                                                description: Text(emptyMessage))
                     }
@@ -145,6 +152,15 @@ struct AddFoodView: View {
                 if old.isEmpty && !new.isEmpty && filter == .recent { filter = .all }
             }
             .sensoryFeedback(.success, trigger: justAdded.count)
+            .sensoryFeedback(.success, trigger: loggedMealName)
+            .alert("Logged \(loggedMealName ?? "")", isPresented: Binding(
+                get: { loggedMealName != nil }, set: { if !$0 { loggedMealName = nil } }
+            )) {
+                Button("Done") { dismiss() }
+                Button("Keep Adding", role: .cancel) {}
+            } message: {
+                Text("Added to \(meal.title).")
+            }
             .onAppear {
                 if foods.contains(where: { $0.lastUsed != nil }) { filter = .recent }
                 if startScanning { showingScanner = true }

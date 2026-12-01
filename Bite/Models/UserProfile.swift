@@ -57,7 +57,9 @@ enum WeeklyGoal {
 
     static func label(_ value: Double, unit: WeightUnit = .lb) -> String {
         if value == 0 { return "Maintain weight" }
-        return "\(value < 0 ? "Lose" : "Gain") \(unit.format(abs(value))) per week"
+        // 2 decimals so kg shows the real rate (1 lb = 0.45 kg, not "0.5 kg").
+        let amount = unit.fromPounds(abs(value)).formatted(.number.precision(.fractionLength(0...2)))
+        return "\(value < 0 ? "Lose" : "Gain") \(amount) \(unit.symbol) per week"
     }
 }
 
@@ -81,6 +83,10 @@ final class UserProfile {
     var waterGoal: Double = 8
     var useCustomCalories: Bool = false
     var customCalories: Int = 2000
+    /// Plus: different calorie targets per weekday (e.g. more on training days).
+    var weekdayGoalsEnabled: Bool = false
+    /// Calorie offsets Sunday…Saturday, comma-separated (SwiftData-friendly).
+    var weekdayAdjustmentsRaw: String = "0,0,0,0,0,0,0"
     var weightUnitRaw: String = WeightUnit.lb.rawValue
     var waterUnitRaw: String = WaterUnit.cups.rawValue
 
@@ -129,7 +135,26 @@ final class UserProfile {
         return max(floor, Int((raw / 10).rounded()) * 10)
     }
 
-    var calorieGoal: Int { useCustomCalories ? customCalories : recommendedCalories }
+    /// Goal before any per-weekday adjustment.
+    var baseCalorieGoal: Int { useCustomCalories ? customCalories : recommendedCalories }
+
+    /// Offsets indexed by `Calendar` weekday - 1 (0 = Sunday).
+    var weekdayAdjustments: [Int] {
+        get {
+            let values = weekdayAdjustmentsRaw.split(separator: ",").map { Int($0) ?? 0 }
+            return values.count == 7 ? values : Array(repeating: 0, count: 7)
+        }
+        set { weekdayAdjustmentsRaw = newValue.map(String.init).joined(separator: ",") }
+    }
+
+    func calorieGoal(on date: Date) -> Int {
+        guard weekdayGoalsEnabled else { return baseCalorieGoal }
+        let index = Calendar.current.component(.weekday, from: date) - 1
+        return max(1000, baseCalorieGoal + weekdayAdjustments[index])
+    }
+
+    /// Today's goal.
+    var calorieGoal: Int { calorieGoal(on: .now) }
 
     var carbsGoal: Double { Double(calorieGoal) * Double(carbsPercent) / 100 / 4 }
     var proteinGoal: Double { Double(calorieGoal) * Double(proteinPercent) / 100 / 4 }

@@ -62,22 +62,24 @@ struct CSVExporter {
             let burned = (exerciseByDay[day] ?? []).reduce(0) { $0 + $1.caloriesBurned }
             return [Self.day(day), Self.num(n.calories, 0), Self.num(burned, 0),
                     Self.num(n.calories - burned, 0), Self.num(n.carbs), Self.num(n.fat), Self.num(n.protein),
+                    Self.num(n.fiber), Self.num(n.sugar), Self.num(n.sodium, 0),
                     waterUnit.number(waterByDay[day] ?? 0).replacingOccurrences(of: ",", with: "")]
         }
 
         let files: [(String, String)] = [
             ("daily_summary.csv", Self.csv(
                 ["date", "food_calories", "exercise_calories", "net_calories",
-                 "carbs_g", "fat_g", "protein_g", waterColumn],
+                 "carbs_g", "fat_g", "protein_g", "fiber_g", "sugar_g", "sodium_mg", waterColumn],
                 summaryRows)),
             ("food_diary.csv", Self.csv(
                 ["date", "meal", "food", "brand", "servings", "serving_size",
-                 "calories", "carbs_g", "fat_g", "protein_g"],
+                 "calories", "carbs_g", "fat_g", "protein_g", "fiber_g", "sugar_g", "sodium_mg"],
                 foods.map { e in
                     let n = e.nutrients
                     return [Self.day(e.date), e.meal.title, e.name, e.brand, Self.num(e.servings, 2),
                             e.servingDescription, Self.num(n.calories, 0),
-                            Self.num(n.carbs), Self.num(n.fat), Self.num(n.protein)]
+                            Self.num(n.carbs), Self.num(n.fat), Self.num(n.protein),
+                            Self.num(n.fiber), Self.num(n.sugar), Self.num(n.sodium, 0)]
                 })),
             ("exercise.csv", Self.csv(
                 ["date", "exercise", "minutes", "calories_burned"],

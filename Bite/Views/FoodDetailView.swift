@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import Charts
 
-/// Shows a food's nutrition and lets you pick servings + meal.
+/// Shows a food's nutrition and lets you pick an amount + meal.
 /// Used both for adding a new entry and editing an existing one.
 struct FoodDetailView: View {
     enum Mode {
@@ -10,12 +10,18 @@ struct FoodDetailView: View {
         case edit(FoodEntry)
     }
 
+    private enum AmountMode: String, CaseIterable, Identifiable {
+        case servings = "Servings", grams = "Grams"
+        var id: String { rawValue }
+    }
+
     let mode: Mode
     var onComplete: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @State private var servingsText: String
+    @State private var amountText: String
+    @State private var amountMode: AmountMode = .servings
     @State private var meal: Meal
 
     init(mode: Mode, meal: Meal = .suggested(), onComplete: @escaping () -> Void = {}) {
@@ -23,21 +29,39 @@ struct FoodDetailView: View {
         self.onComplete = onComplete
         switch mode {
         case .add:
-            _servingsText = State(initialValue: "1")
+            _amountText = State(initialValue: "1")
             _meal = State(initialValue: meal)
         case .edit(let entry):
-            _servingsText = State(initialValue: entry.servings.clean)
+            _amountText = State(initialValue: entry.servings.clean)
             _meal = State(initialValue: entry.meal)
         }
     }
-
-    private var servings: Double { servingsText.doubleValue ?? 0 }
 
     private var info: (name: String, brand: String, serving: String, perServing: Nutrients) {
         switch mode {
         case .add(let food, _): (food.name, food.brand, food.servingDescription, food.nutrients)
         case .edit(let entry): (entry.name, entry.brand, entry.servingDescription, entry.perServing)
         }
+    }
+
+    /// Grams in one serving, if the serving size tells us ("100 g", "1 cup (250 g)", "4 oz").
+    private var gramsPerServing: Double? {
+        switch mode {
+        case .add(let food, _): return food.gramsPerServing
+        case .edit(let entry): return Self.grams(fromDescription: entry.servingDescription)
+        }
+    }
+
+    static func grams(fromDescription text: String) -> Double? {
+        guard let match = text.firstMatch(of: /^(\d+(?:\.\d+)?)\s+(.+)$/),
+              let size = Double(String(match.1)) else { return nil }
+        return Food.grams(servingSize: size, unit: String(match.2))
+    }
+
+    private var servings: Double {
+        let amount = amountText.doubleValue ?? 0
+        if amountMode == .grams, let gramsPerServing, gramsPerServing > 0 { return amount / gramsPerServing }
+        return amount
     }
 
     private var total: Nutrients { info.perServing * servings }
@@ -59,13 +83,22 @@ struct FoodDetailView: View {
                     ForEach(Meal.allCases) { Text($0.title).tag($0) }
                 }
                 LabeledContent("Serving Size", value: info.serving)
-                NumberField(title: "Number of Servings", text: $servingsText)
-                HStack(spacing: 8) {
-                    ForEach([0.5, 1, 1.5, 2], id: \.self) { preset in
-                        Button(preset.clean) { servingsText = preset.clean }
-                            .buttonStyle(.bordered)
-                            .tint(servings == preset ? .accentColor : .secondary)
-                            .frame(maxWidth: .infinity)
+                if gramsPerServing != nil {
+                    Picker("Amount in", selection: amountModeBinding) {
+                        ForEach(AmountMode.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                NumberField(title: amountMode == .grams ? "Grams" : "Number of Servings",
+                            text: $amountText, unit: amountMode == .grams ? "g" : nil)
+                if amountMode == .servings {
+                    HStack(spacing: 8) {
+                        ForEach([0.5, 1, 1.5, 2], id: \.self) { preset in
+                            Button(preset.clean) { amountText = preset.clean }
+                                .buttonStyle(.bordered)
+                                .tint(servings == preset ? .accentColor : .secondary)
+                                .frame(maxWidth: .infinity)
+                        }
                     }
                 }
             }
@@ -81,8 +114,11 @@ struct FoodDetailView: View {
             Section("Nutrition Facts") {
                 LabeledContent("Calories", value: total.calories.kcal)
                 LabeledContent("Carbohydrates", value: total.carbs.grams)
+                if total.fiber > 0 { LabeledContent("   Fiber", value: total.fiber.grams) }
+                if total.sugar > 0 { LabeledContent("   Sugar", value: total.sugar.grams) }
                 LabeledContent("Fat", value: total.fat.grams)
                 LabeledContent("Protein", value: total.protein.grams)
+                if total.sodium > 0 { LabeledContent("Sodium", value: "\(total.sodium.kcal) mg") }
             }
 
             if case .edit(let entry) = mode {
@@ -111,6 +147,7 @@ struct FoodDetailView: View {
                         Image(systemName: food.isFavorite ? "star.fill" : "star")
                     }
                     .tint(.yellow)
+                    .accessibilityLabel(food.isFavorite ? "Remove from favorites" : "Add to favorites")
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -119,6 +156,18 @@ struct FoodDetailView: View {
                     .disabled(servings <= 0)
             }
         }
+    }
+
+    /// Switching servings ↔ grams converts the number already typed.
+    private var amountModeBinding: Binding<AmountMode> {
+        Binding(get: { amountMode }, set: { newMode in
+            guard newMode != amountMode, let gramsPerServing else { return }
+            let current = servings
+            amountMode = newMode
+            amountText = newMode == .grams
+                ? (current * gramsPerServing).rounded().clean
+                : current.clean
+        })
     }
 
     private func save() {
@@ -172,5 +221,7 @@ struct MacroDonut: View {
                 Text("cal").font(.caption).foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(nutrients.calories.kcal) calories: \(nutrients.carbs.grams) carbs, \(nutrients.fat.grams) fat, \(nutrients.protein.grams) protein")
     }
 }

@@ -54,7 +54,10 @@ enum USDAFoods {
         let nutrients100 = Nutrients(calories: kcal,
                                      protein: per100g[1003] ?? 0,
                                      carbs: per100g[1005] ?? 0,
-                                     fat: per100g[1004] ?? 0)
+                                     fat: per100g[1004] ?? 0,
+                                     fiber: per100g[1079] ?? 0,
+                                     sugar: per100g[2000] ?? per100g[1063] ?? 0,
+                                     sodium: per100g[1093] ?? 0)
 
         // Prefer a household portion ("1 cup (250 g)") when USDA provides one; otherwise 100 g.
         let measure = preferredMeasure(food.foodMeasures ?? [])
@@ -122,9 +125,8 @@ extension USDAFoods {
 
         let food = Food(name: hit.name, brand: "USDA",
                         servingSize: hit.servingSize, servingUnit: hit.servingUnit,
-                        calories: hit.perServing.calories, protein: hit.perServing.protein,
-                        carbs: hit.perServing.carbs, fat: hit.perServing.fat,
-                        isCustom: true)
+                        calories: 0, protein: 0, carbs: 0, fat: 0, isCustom: true)
+        food.nutrients = hit.perServing
         food.usdaID = id
         context.insert(food)
         return food

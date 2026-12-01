@@ -8,7 +8,7 @@ enum WeightUnit: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
     var symbol: String { rawValue }
-    var title: String { self == .lb ? "lb" : "kg" }
+    var title: String { self == .lb ? "lb · ft/in" : "kg · cm" }
 
     func fromPounds(_ pounds: Double) -> Double { self == .lb ? pounds : pounds * Self.kgPerLb }
     func toPounds(_ value: Double) -> Double { self == .lb ? value : value / Self.kgPerLb }

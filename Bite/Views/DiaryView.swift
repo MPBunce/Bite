@@ -8,6 +8,14 @@ struct DiaryView: View {
     @State private var addFoodMeal: Meal?
     @State private var editingEntry: FoodEntry?
     @State private var showingAddExercise = false
+    @State private var savingMeal: SaveMealRequest?
+    @State private var copyMessage: String?
+
+    private struct SaveMealRequest: Identifiable {
+        let meal: Meal
+        let entries: [FoodEntry]
+        var id: String { meal.rawValue }
+    }
 
     var body: some View {
         @Bindable var appState = appState
@@ -15,7 +23,7 @@ struct DiaryView: View {
             DayQuery(date: appState.selectedDate) { day in
                 List {
                     Section {
-                        RemainingEquation(goal: profile.calorieGoal,
+                        RemainingEquation(goal: profile.calorieGoal(on: appState.selectedDate),
                                           food: day.food.calories,
                                           exercise: day.exerciseCalories)
                     }
@@ -50,6 +58,15 @@ struct DiaryView: View {
 
                     Section("Daily Nutrition") {
                         MacroLegendRow(nutrients: day.food)
+                        if day.food.fiber + day.food.sugar + day.food.sodium > 0 {
+                            HStack {
+                                micro("Fiber", day.food.fiber.grams)
+                                Spacer()
+                                micro("Sugar", day.food.sugar.grams)
+                                Spacer()
+                                micro("Sodium", "\(day.food.sodium.kcal) mg")
+                            }
+                        }
                     }
                 }
                 .contentMargins(.top, 8, for: .scrollContent)
@@ -61,11 +78,32 @@ struct DiaryView: View {
                     DateNavigator(date: $appState.selectedDate)
                 }
                 if !Calendar.current.isDateInToday(appState.selectedDate) {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .topBarLeading) {
                         Button("Today") { appState.selectedDate = .now }
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Copy All from Previous Day", systemImage: "doc.on.doc") {
+                            let source = DiaryActions.entries(on: appState.selectedDate.adding(days: -1), context: context)
+                            let n = DiaryActions.copy(source, to: appState.selectedDate, context: context)
+                            copyMessage = n == 0 ? "Nothing was logged the previous day." : "Copied \(n) foods."
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("Diary options")
+                }
             }
+            .sheet(item: $savingMeal) { request in
+                SaveMealSheet(entries: request.entries, name: "My \(request.meal.title)")
+            }
+            .alert(copyMessage ?? "", isPresented: Binding(
+                get: { copyMessage != nil }, set: { if !$0 { copyMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            }
+            .sensoryFeedback(.success, trigger: copyMessage)
             .sheet(item: $addFoodMeal) { meal in
                 AddFoodView(date: appState.selectedDate, meal: meal)
             }
@@ -94,8 +132,47 @@ struct DiaryView: View {
             }
             Button("Add Food", systemImage: "plus") { addFoodMeal = meal }
         } header: {
-            sectionHeader(meal.title, icon: meal.icon, calories: day.calories(for: meal))
+            HStack {
+                sectionHeader(meal.title, icon: meal.icon, calories: day.calories(for: meal))
+                mealMenu(meal, entries: entries)
+            }
         }
+    }
+
+    private func mealMenu(_ meal: Meal, entries: [FoodEntry]) -> some View {
+        let isToday = Calendar.current.isDateInToday(appState.selectedDate)
+        return Menu {
+            Button("Copy from Previous Day", systemImage: "arrow.uturn.backward") {
+                let source = DiaryActions.entries(on: appState.selectedDate.adding(days: -1), meal: meal, context: context)
+                let n = DiaryActions.copy(source, to: appState.selectedDate, context: context)
+                copyMessage = n == 0 ? "No \(meal.title.lowercased()) logged the previous day." : "Copied \(n) foods to \(meal.title)."
+            }
+            if !entries.isEmpty {
+                if !isToday {
+                    Button("Copy to Today", systemImage: "calendar") {
+                        let n = DiaryActions.copy(entries, to: .now, context: context)
+                        copyMessage = "Copied \(n) foods to today's \(meal.title)."
+                    }
+                }
+                Button("Save as Meal…", systemImage: "takeoutbag.and.cup.and.straw") {
+                    savingMeal = SaveMealRequest(meal: meal, entries: entries)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .frame(width: 28, height: 22)
+                .contentShape(Rectangle())
+        }
+        .textCase(nil)
+        .accessibilityLabel("\(meal.title) options")
+    }
+
+    private func micro(_ title: String, _ value: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title).foregroundStyle(.secondary)
+            Text(value).bold().monospacedDigit()
+        }
+        .font(.footnote)
     }
 
     private func sectionHeader(_ title: String, icon: String, calories: Double) -> some View {

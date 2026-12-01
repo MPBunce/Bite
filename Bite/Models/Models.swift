@@ -3,11 +3,16 @@ import SwiftData
 
 // MARK: - Nutrients
 
-struct Nutrients: Hashable {
+struct Nutrients: Hashable, Codable {
     var calories: Double
     var protein: Double
     var carbs: Double
     var fat: Double
+    /// Grams. 0 means "unknown" for foods whose source didn't list it.
+    var fiber: Double = 0
+    var sugar: Double = 0
+    /// Milligrams.
+    var sodium: Double = 0
 
     static let zero = Nutrients(calories: 0, protein: 0, carbs: 0, fat: 0)
 
@@ -15,15 +20,23 @@ struct Nutrients: Hashable {
         Nutrients(calories: lhs.calories + rhs.calories,
                   protein: lhs.protein + rhs.protein,
                   carbs: lhs.carbs + rhs.carbs,
-                  fat: lhs.fat + rhs.fat)
+                  fat: lhs.fat + rhs.fat,
+                  fiber: lhs.fiber + rhs.fiber,
+                  sugar: lhs.sugar + rhs.sugar,
+                  sodium: lhs.sodium + rhs.sodium)
     }
 
     static func * (lhs: Nutrients, factor: Double) -> Nutrients {
         Nutrients(calories: lhs.calories * factor,
                   protein: lhs.protein * factor,
                   carbs: lhs.carbs * factor,
-                  fat: lhs.fat * factor)
+                  fat: lhs.fat * factor,
+                  fiber: lhs.fiber * factor,
+                  sugar: lhs.sugar * factor,
+                  sodium: lhs.sodium * factor)
     }
+
+    static func / (lhs: Nutrients, divisor: Double) -> Nutrients { lhs * (1 / divisor) }
 }
 
 // MARK: - Meal
@@ -74,6 +87,13 @@ final class Food {
     var barcode: String?
     /// USDA FoodData Central ID for generic foods saved from USDA search.
     var usdaID: Int?
+    var fiber: Double = 0
+    var sugar: Double = 0
+    var sodium: Double = 0
+    /// JSON-encoded `[MealItem]` when this food is a recipe built from ingredients.
+    var recipeData: Data?
+    /// How many servings the recipe makes.
+    var recipeServings: Double = 1
 
     init(name: String, brand: String = "", servingSize: Double, servingUnit: String,
          calories: Double, protein: Double, carbs: Double, fat: Double, isCustom: Bool) {
@@ -89,7 +109,36 @@ final class Food {
     }
 
     var servingDescription: String { "\(servingSize.clean) \(servingUnit)" }
-    var nutrients: Nutrients { Nutrients(calories: calories, protein: protein, carbs: carbs, fat: fat) }
+
+    var nutrients: Nutrients {
+        get {
+            Nutrients(calories: calories, protein: protein, carbs: carbs, fat: fat,
+                      fiber: fiber, sugar: sugar, sodium: sodium)
+        }
+        set {
+            calories = newValue.calories; protein = newValue.protein
+            carbs = newValue.carbs; fat = newValue.fat
+            fiber = newValue.fiber; sugar = newValue.sugar; sodium = newValue.sodium
+        }
+    }
+
+    var isRecipe: Bool { recipeData != nil }
+
+    var recipeIngredients: [MealItem] {
+        get { recipeData.flatMap { try? JSONDecoder().decode([MealItem].self, from: $0) } ?? [] }
+        set { recipeData = try? JSONEncoder().encode(newValue) }
+    }
+
+    /// Grams in one serving, when we can tell ("100 g", "1 cup (250 g)", "4 oz").
+    var gramsPerServing: Double? { Food.grams(servingSize: servingSize, unit: servingUnit) }
+
+    static func grams(servingSize: Double, unit: String) -> Double? {
+        let u = unit.trimmed.lowercased()
+        if u == "g" || u == "grams" || u == "gram" { return servingSize }
+        if u == "oz" { return servingSize * 28.3495 }
+        if let match = u.firstMatch(of: /\((\d+(?:\.\d+)?)\s*g\)/), let g = Double(String(match.1)) { return g }
+        return nil
+    }
 
     func markUsed() {
         lastUsed = .now
@@ -113,6 +162,9 @@ final class FoodEntry {
     var proteinPerServing: Double
     var carbsPerServing: Double
     var fatPerServing: Double
+    var fiberPerServing: Double = 0
+    var sugarPerServing: Double = 0
+    var sodiumPerServing: Double = 0
     var createdAt: Date
 
     init(date: Date, meal: Meal, servings: Double, name: String, brand: String,
@@ -127,6 +179,9 @@ final class FoodEntry {
         self.proteinPerServing = perServing.protein
         self.carbsPerServing = perServing.carbs
         self.fatPerServing = perServing.fat
+        self.fiberPerServing = perServing.fiber
+        self.sugarPerServing = perServing.sugar
+        self.sodiumPerServing = perServing.sodium
         self.createdAt = .now
     }
 
@@ -142,7 +197,8 @@ final class FoodEntry {
 
     var perServing: Nutrients {
         Nutrients(calories: caloriesPerServing, protein: proteinPerServing,
-                  carbs: carbsPerServing, fat: fatPerServing)
+                  carbs: carbsPerServing, fat: fatPerServing,
+                  fiber: fiberPerServing, sugar: sugarPerServing, sodium: sodiumPerServing)
     }
 
     var nutrients: Nutrients { perServing * servings }
@@ -155,6 +211,8 @@ final class ExerciseEntry {
     var minutes: Int
     var caloriesBurned: Double
     var createdAt: Date
+    /// Set when imported from an Apple Health workout, so re-imports don't duplicate it.
+    var healthID: String?
 
     init(date: Date, name: String, minutes: Int, caloriesBurned: Double) {
         self.date = date.startOfDay
@@ -182,9 +240,70 @@ final class WaterEntry {
 final class WeightEntry {
     var date: Date
     var pounds: Double
+    /// Set when imported from Apple Health (e.g. a smart scale).
+    var healthID: String?
 
     init(date: Date, pounds: Double) {
         self.date = date
         self.pounds = pounds
     }
+}
+
+// MARK: - Saved meals & recipe ingredients
+
+/// One food inside a saved meal or recipe (a snapshot, like a diary entry).
+struct MealItem: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    var brand: String
+    var servingDescription: String
+    var servings: Double
+    var perServing: Nutrients
+
+    var nutrients: Nutrients { perServing * servings }
+
+    init(name: String, brand: String, servingDescription: String, servings: Double, perServing: Nutrients) {
+        self.name = name
+        self.brand = brand
+        self.servingDescription = servingDescription
+        self.servings = servings
+        self.perServing = perServing
+    }
+
+    init(entry: FoodEntry) {
+        self.init(name: entry.name, brand: entry.brand, servingDescription: entry.servingDescription,
+                  servings: entry.servings, perServing: entry.perServing)
+    }
+
+    init(food: Food, servings: Double) {
+        self.init(name: food.name, brand: food.brand, servingDescription: food.servingDescription,
+                  servings: servings, perServing: food.nutrients)
+    }
+
+    func makeEntry(meal: Meal, date: Date) -> FoodEntry {
+        FoodEntry(date: date, meal: meal, servings: servings, name: name, brand: brand,
+                  servingDescription: servingDescription, perServing: perServing)
+    }
+}
+
+/// A named group of foods logged together ("My usual breakfast").
+@Model
+final class SavedMeal {
+    var name: String
+    var itemsData: Data
+    var createdAt: Date
+    var lastUsed: Date?
+
+    init(name: String, items: [MealItem]) {
+        self.name = name
+        self.itemsData = (try? JSONEncoder().encode(items)) ?? Data()
+        self.createdAt = .now
+    }
+
+    var items: [MealItem] {
+        get { (try? JSONDecoder().decode([MealItem].self, from: itemsData)) ?? [] }
+        set { itemsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    var nutrients: Nutrients { items.reduce(.zero) { $0 + $1.nutrients } }
 }
