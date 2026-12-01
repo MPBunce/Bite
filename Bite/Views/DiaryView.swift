@@ -22,10 +22,29 @@ struct DiaryView: View {
         NavigationStack {
             DayQuery(date: appState.selectedDate) { day in
                 List {
+                    // Day at a glance: calories, nutrients and water first, then the meals.
                     Section {
                         RemainingEquation(goal: profile.calorieGoal(on: appState.selectedDate),
                                           food: day.food.calories,
                                           exercise: day.exerciseCalories)
+                    }
+
+                    Section("Nutrients") {
+                        NutrientBars(nutrients: day.food, profile: profile)
+                        if day.food.fiber + day.food.sugar + day.food.sodium > 0 {
+                            HStack {
+                                micro("Fiber", day.food.fiber.grams)
+                                Spacer()
+                                micro("Sugar", day.food.sugar.grams)
+                                Spacer()
+                                micro("Sodium", "\(day.food.sodium.kcal) mg")
+                            }
+                        }
+                    }
+
+                    Section {
+                        WaterTracker(date: appState.selectedDate, entries: day.water,
+                                     goal: profile.waterGoal, unit: profile.waterUnit)
                     }
 
                     ForEach(Meal.allCases) { meal in
@@ -51,23 +70,6 @@ struct DiaryView: View {
                         sectionHeader("Exercise", icon: "flame.fill", calories: day.exerciseCalories)
                     }
 
-                    Section {
-                        WaterTracker(date: appState.selectedDate, entries: day.water,
-                                     goal: profile.waterGoal, unit: profile.waterUnit)
-                    }
-
-                    Section("Daily Nutrition") {
-                        MacroLegendRow(nutrients: day.food)
-                        if day.food.fiber + day.food.sugar + day.food.sodium > 0 {
-                            HStack {
-                                micro("Fiber", day.food.fiber.grams)
-                                Spacer()
-                                micro("Sugar", day.food.sugar.grams)
-                                Spacer()
-                                micro("Sodium", "\(day.food.sodium.kcal) mg")
-                            }
-                        }
-                    }
                 }
                 .contentMargins(.top, 8, for: .scrollContent)
             }
@@ -265,5 +267,34 @@ struct DateNavigator: View {
                 .presentationCompactAdaptation(.popover)
                 .onChange(of: date) { showingPicker = false }
         }
+    }
+}
+
+/// Carbs, fat and protein against today's goals.
+struct NutrientBars: View {
+    let nutrients: Nutrients
+    let profile: UserProfile
+
+    var body: some View {
+        HStack(spacing: 14) {
+            bar("Carbs", nutrients.carbs, profile.carbsGoal, Theme.carbs)
+            bar("Fat", nutrients.fat, profile.fatGoal, Theme.fat)
+            bar("Protein", nutrients.protein, profile.proteinGoal, Theme.protein)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func bar(_ name: String, _ value: Double, _ goal: Double, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(.caption.weight(.semibold)).foregroundStyle(color)
+            Text("\(Int(value.rounded()))")
+                .font(.headline).monospacedDigit()
+            + Text(" / \(Int(goal.rounded()))g").font(.caption).foregroundColor(.secondary)
+            ProgressView(value: min(goal > 0 ? value / goal : 0, 1))
+                .tint(value > goal * 1.05 ? .red : color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name): \(Int(value.rounded())) of \(Int(goal.rounded())) grams")
     }
 }
