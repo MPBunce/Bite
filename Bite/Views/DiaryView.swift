@@ -1,0 +1,192 @@
+import SwiftUI
+import SwiftData
+
+struct DiaryView: View {
+    let profile: UserProfile
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var context
+    @State private var addFoodMeal: Meal?
+    @State private var editingEntry: FoodEntry?
+    @State private var showingAddExercise = false
+
+    var body: some View {
+        @Bindable var appState = appState
+        NavigationStack {
+            DayQuery(date: appState.selectedDate) { day in
+                List {
+                    Section {
+                        RemainingEquation(goal: profile.calorieGoal,
+                                          food: day.food.calories,
+                                          exercise: day.exerciseCalories)
+                    }
+
+                    ForEach(Meal.allCases) { meal in
+                        mealSection(meal, day: day)
+                    }
+
+                    Section {
+                        ForEach(day.exercises) { exercise in
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(exercise.name)
+                                    Text("\(exercise.minutes) min").font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(exercise.caloriesBurned.kcal).monospacedDigit()
+                            }
+                        }
+                        .onDelete { offsets in
+                            offsets.map { day.exercises[$0] }.forEach(context.delete)
+                        }
+                        Button("Add Exercise", systemImage: "plus") { showingAddExercise = true }
+                    } header: {
+                        sectionHeader("Exercise", icon: "flame.fill", calories: day.exerciseCalories)
+                    }
+
+                    Section {
+                        WaterTracker(date: appState.selectedDate, entries: day.water,
+                                     goal: profile.waterGoal, unit: profile.waterUnit)
+                    }
+
+                    Section("Daily Nutrition") {
+                        MacroLegendRow(nutrients: day.food)
+                    }
+                }
+                .contentMargins(.top, 8, for: .scrollContent)
+            }
+            .navigationTitle("Diary")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    DateNavigator(date: $appState.selectedDate)
+                }
+                if !Calendar.current.isDateInToday(appState.selectedDate) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Today") { appState.selectedDate = .now }
+                    }
+                }
+            }
+            .sheet(item: $addFoodMeal) { meal in
+                AddFoodView(date: appState.selectedDate, meal: meal)
+            }
+            .sheet(item: $editingEntry) { entry in
+                NavigationStack {
+                    FoodDetailView(mode: .edit(entry))
+                }
+            }
+            .sheet(isPresented: $showingAddExercise) {
+                AddExerciseView(date: appState.selectedDate, weightLbs: profile.currentWeight)
+            }
+        }
+    }
+
+    private func mealSection(_ meal: Meal, day: DaySummary) -> some View {
+        let entries = day.entries(for: meal)
+        return Section {
+            ForEach(entries) { entry in
+                Button { editingEntry = entry } label: {
+                    FoodEntryRow(entry: entry)
+                }
+                .tint(.primary)
+            }
+            .onDelete { offsets in
+                offsets.map { entries[$0] }.forEach(context.delete)
+            }
+            Button("Add Food", systemImage: "plus") { addFoodMeal = meal }
+        } header: {
+            sectionHeader(meal.title, icon: meal.icon, calories: day.calories(for: meal))
+        }
+    }
+
+    private func sectionHeader(_ title: String, icon: String, calories: Double) -> some View {
+        HStack {
+            Label(title, systemImage: icon)
+            Spacer()
+            Text(calories.kcal).monospacedDigit()
+        }
+        .font(.subheadline.weight(.semibold))
+    }
+}
+
+struct FoodEntryRow: View {
+    let entry: FoodEntry
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.name)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(entry.nutrients.calories.kcal).monospacedDigit()
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var subtitle: String {
+        var parts: [String] = []
+        if !entry.brand.isEmpty { parts.append(entry.brand) }
+        let servings = entry.servings == 1 ? "" : "\(entry.servings.clean) × "
+        parts.append(servings + entry.servingDescription)
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// The classic "Goal − Food + Exercise = Remaining" strip.
+struct RemainingEquation: View {
+    let goal: Int
+    let food: Double
+    let exercise: Double
+
+    var body: some View {
+        let remaining = Double(goal) - food + exercise
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Calories Remaining").font(.caption).foregroundStyle(.secondary)
+            HStack(alignment: .top) {
+                term(Double(goal).kcal, "Goal")
+                op("−")
+                term(food.kcal, "Food")
+                op("+")
+                term(exercise.kcal, "Exercise")
+                op("=")
+                term(remaining.kcal, "Remaining", color: remaining < 0 ? .red : .accentColor)
+            }
+        }
+    }
+
+    private func term(_ value: String, _ label: String, color: Color = .primary) -> some View {
+        VStack(spacing: 2) {
+            Text(value).font(.headline).monospacedDigit().foregroundStyle(color)
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func op(_ symbol: String) -> some View {
+        Text(symbol).font(.headline).foregroundStyle(.secondary)
+    }
+}
+
+struct DateNavigator: View {
+    @Binding var date: Date
+    @State private var showingPicker = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button { date = date.adding(days: -1) } label: { Image(systemName: "chevron.left") }
+            Button { showingPicker = true } label: {
+                Text(date.relativeDayLabel).font(.headline).frame(minWidth: 120)
+            }
+            .tint(.primary)
+            Button { date = date.adding(days: 1) } label: { Image(systemName: "chevron.right") }
+        }
+        .popover(isPresented: $showingPicker) {
+            DatePicker("Date", selection: $date, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .padding()
+                .frame(minWidth: 320)
+                .presentationCompactAdaptation(.popover)
+                .onChange(of: date) { showingPicker = false }
+        }
+    }
+}

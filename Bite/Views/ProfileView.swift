@@ -1,0 +1,181 @@
+import SwiftUI
+import SwiftData
+
+struct ProfileView: View {
+    @Bindable var profile: UserProfile
+    @State private var showingPaywall = false
+    @State private var showingLogWeight = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(spacing: 4) {
+                        Text("Daily Calorie Goal").font(.subheadline).foregroundStyle(.secondary)
+                        Text(profile.calorieGoal.formatted())
+                            .font(.system(size: 48, weight: .bold, design: .rounded))
+                            .contentTransition(.numericText())
+                        Text("Maintenance ≈ \(profile.maintenanceCalories.kcal) cal · BMR \(profile.bmr.kcal)")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                }
+
+                Section("Goal") {
+                    Picker("Weekly Goal", selection: $profile.weeklyGoal) {
+                        ForEach(WeeklyGoal.all, id: \.self) {
+                            Text(WeeklyGoal.label($0, unit: profile.weightUnit)).tag($0)
+                        }
+                    }
+                    HStack {
+                        Text("Goal Weight")
+                        Spacer()
+                        TextField(profile.weightUnit.symbol, value: goalWeightInUnit,
+                                  format: .number.precision(.fractionLength(0...1)))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 80)
+                        Text(profile.weightUnit.symbol).foregroundStyle(.secondary)
+                    }
+                    Picker("Activity Level", selection: $profile.activity) {
+                        ForEach(ActivityLevel.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+
+                Section("About You") {
+                    Picker("Sex", selection: $profile.sex) {
+                        ForEach(Sex.allCases) { Text($0.title).tag($0) }
+                    }
+                    Stepper("Age: \(profile.age)", value: $profile.age, in: 13...100)
+                    HeightPicker(heightInches: $profile.heightInches)
+                    Button { showingLogWeight = true } label: {
+                        LabeledContent("Current Weight") {
+                            HStack(spacing: 6) {
+                                Text(profile.weightUnit.format(profile.currentWeight))
+                                Image(systemName: "pencil.circle.fill").foregroundStyle(.tint)
+                            }
+                        }
+                    }
+                    .tint(.primary)
+                }
+
+                Section {
+                    Toggle("Set Calories Manually", isOn: $profile.useCustomCalories)
+                    if profile.useCustomCalories {
+                        Stepper("\(profile.customCalories) cal", value: $profile.customCalories,
+                                in: 1000...6000, step: 50)
+                    }
+                } footer: {
+                    Text("By default your goal is calculated with the Mifflin-St Jeor equation from your stats, activity level and weekly goal.")
+                }
+
+                Section {
+                    macroStepper("Carbs", $profile.carbsPercent, grams: profile.carbsGoal, Theme.carbs)
+                    macroStepper("Fat", $profile.fatPercent, grams: profile.fatGoal, Theme.fat)
+                    macroStepper("Protein", $profile.proteinPercent, grams: profile.proteinGoal, Theme.protein)
+                } header: {
+                    Text("Macronutrient Goals")
+                } footer: {
+                    if profile.macroPercentTotal != 100 {
+                        Label("Macros add up to \(profile.macroPercentTotal)%. They should total 100%.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+
+                Section("Water") {
+                    Stepper(value: waterGoalInUnit,
+                            in: profile.waterUnit.glass...profile.waterUnit.fromCups(20),
+                            step: profile.waterUnit.glass) {
+                        Text("\(profile.waterUnit.format(profile.waterGoal)) per day")
+                            .monospacedDigit()
+                    }
+                }
+
+                Section {
+                    Picker("Weight", selection: $profile.weightUnit) {
+                        ForEach(WeightUnit.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Water", selection: $profile.waterUnit) {
+                        ForEach(WaterUnit.allCases) { Text($0.title).tag($0) }
+                    }
+                    .onChange(of: profile.waterUnitRaw) {
+                        // Snap the goal to whole glasses: 8 cups → 2,000 ml rather than 1,893 ml.
+                        let unit = profile.waterUnit
+                        let glasses = (unit.fromCups(profile.waterGoal) / unit.glass).rounded()
+                        profile.waterGoal = unit.toCups(max(1, glasses) * unit.glass)
+                    }
+                } header: {
+                    Text("Units")
+                } footer: {
+                    Text("Switching units only changes how things are shown. Your logged history is converted, not lost.")
+                }
+
+                PlusSection(profile: profile, showingPaywall: $showingPaywall)
+
+                Section {
+                    NavigationLink("My Foods") { MyFoodsView() }
+                    Button("Redo Setup") { profile.hasOnboarded = false }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("Me")
+            .sheet(isPresented: $showingLogWeight) { LogWeightView(profile: profile) }
+            .sheet(isPresented: $showingPaywall) { PlusPaywallView() }
+        }
+    }
+
+    private var goalWeightInUnit: Binding<Double> {
+        Binding(get: { profile.weightUnit.fromPounds(profile.goalWeight) },
+                set: { profile.goalWeight = profile.weightUnit.toPounds($0) })
+    }
+
+    /// Snaps to whole "glasses" so ml steps land on 250, 500, … instead of 236.6, 473.2, …
+    private var waterGoalInUnit: Binding<Double> {
+        let unit = profile.waterUnit
+        return Binding(get: { (unit.fromCups(profile.waterGoal) / unit.glass).rounded() * unit.glass },
+                       set: { profile.waterGoal = unit.toCups($0) })
+    }
+
+    private func macroStepper(_ name: String, _ value: Binding<Int>, grams: Double, _ color: Color) -> some View {
+        Stepper(value: value, in: 0...100, step: 5) {
+            HStack {
+                Circle().fill(color).frame(width: 10, height: 10)
+                Text(name)
+                Spacer()
+                Text("\(value.wrappedValue)% · \(grams.grams)")
+                    .foregroundStyle(.secondary).monospacedDigit()
+            }
+        }
+    }
+}
+
+struct HeightPicker: View {
+    @Binding var heightInches: Double
+
+    private var feet: Binding<Int> {
+        Binding(get: { Int(heightInches) / 12 },
+                set: { heightInches = Double($0 * 12 + Int(heightInches) % 12) })
+    }
+
+    private var inches: Binding<Int> {
+        Binding(get: { Int(heightInches) % 12 },
+                set: { heightInches = Double((Int(heightInches) / 12) * 12 + $0) })
+    }
+
+    var body: some View {
+        HStack {
+            Text("Height")
+            Spacer()
+            Picker("Feet", selection: feet) {
+                ForEach(3...7, id: \.self) { Text("\($0) ft").tag($0) }
+            }
+            .labelsHidden()
+            Picker("Inches", selection: inches) {
+                ForEach(0...11, id: \.self) { Text("\($0) in").tag($0) }
+            }
+            .labelsHidden()
+        }
+    }
+}

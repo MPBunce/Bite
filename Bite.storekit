@@ -1,0 +1,38 @@
+{
+  "identifier" : "B17E5C01",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "B17E5C02",
+      "localizations" : [
+        {
+          "description" : "Export your Bite data to CSV and support the app.",
+          "displayName" : "Bite Plus",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.mpbunce.Bite.plus",
+      "referenceName" : "Bite Plus",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
