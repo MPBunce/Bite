@@ -65,6 +65,9 @@ struct RootView: View {
         .task {
             FoodSeeder.seedIfNeeded(context)
             DuplicateCleaner.run(context)
+            #if DEBUG
+            DemoData.seedIfRequested(context)
+            #endif
             BiteShortcuts.updateAppShortcutParameters()
         }
     }

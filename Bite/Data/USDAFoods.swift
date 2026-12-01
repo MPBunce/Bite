@@ -15,11 +15,12 @@ enum USDAFoods {
     }
 
     enum SearchError: LocalizedError {
-        case rateLimited, badKey
+        case rateLimited, badKey, rejected
         var errorDescription: String? {
             switch self {
             case .rateLimited: "USDA search limit reached. Add your own free API key to search more."
             case .badKey: "The USDA API key isn't valid."
+            case .rejected: "USDA couldn't run that search."
             }
         }
     }
@@ -28,17 +29,27 @@ enum USDAFoods {
     private static let dataTypes = "Foundation,SR Legacy,Survey (FNDDS)"
 
     static func search(_ query: String) async throws -> [Hit] {
+        do {
+            return try await search(query, filtered: true)
+        } catch SearchError.rejected {
+            // The data-type filter has occasionally been rejected (HTTP 400); retry without it.
+            return try await search(query, filtered: false)
+        }
+    }
+
+    private static func search(_ query: String, filtered: Bool) async throws -> [Hit] {
         var components = URLComponents(string: "https://api.nal.usda.gov/fdc/v1/foods/search")!
         components.queryItems = [
             URLQueryItem(name: "api_key", value: APIKeys.usda),
             URLQueryItem(name: "query", value: query),
-            URLQueryItem(name: "dataType", value: dataTypes),
             URLQueryItem(name: "pageSize", value: "15"),
         ]
+        if filtered { components.queryItems?.append(URLQueryItem(name: "dataType", value: dataTypes)) }
         let (data, response) = try await URLSession.shared.data(from: components.url!)
         switch (response as? HTTPURLResponse)?.statusCode ?? 200 {
         case 429: throw SearchError.rateLimited
         case 401, 403: throw SearchError.badKey
+        case 400: throw SearchError.rejected
         default: break
         }
         return try JSONDecoder().decode(Response.self, from: data).foods.compactMap(makeHit)
