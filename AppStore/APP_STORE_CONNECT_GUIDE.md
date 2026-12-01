@@ -57,10 +57,26 @@ Why that's accurate for Bite: there are no accounts, analytics or ads, and the d
 ## 5. Version page (iOS App → 1.0 Prepare for Submission)
 
 ### Screenshots
-- **iPhone 6.9" Display:** upload the 6 files from `AppStore/Screenshots/6.9-inch/` in order 1 → 6.
-  *(Required. Apple auto-scales these for smaller iPhones.)*
-- **iPhone 6.5" Display:** optional. Upload `AppStore/Screenshots/6.5-inch/` only if App Store Connect asks for it.
-- **iPad:** not needed (Bite is iPhone-only).
+All files are in `AppStore/Screenshots/`, opaque PNGs at Apple's exact sizes. Upload in order 1 → 6.
+
+| App Store Connect slot | Folder | Size |
+|---|---|---|
+| iPhone 6.9" Display (required) | `6.9-inch/` | 1320 × 2868 |
+| iPhone 6.5" Display | `6.5-inch/` | 1284 × 2778 |
+| iPhone 6.1" / 6.3" Display | `6.3-inch/` | 1206 × 2622 |
+| iPad 13" Display | `iPad-13-inch/` | 2064 × 2752 |
+
+**About iPad:** Bite is currently **iPhone-only**, so once build 1.0 is attached, App Store Connect should stop requiring iPad screenshots. The iPad set shows the iPhone app framed on an iPad-sized canvas. Use it only if App Store Connect insists, because Apple prefers screenshots of the app actually running on that device. For a real iPad listing, add native iPad support first and retake these.
+
+### Promotional artwork (App Store featuring)
+| Asset | File | Size |
+|---|---|---|
+| Header | `Promotional/header-5244x2950.png` | 5244 × 2950 |
+| Search results | `Promotional/search-results-3840x1646.png` | 3840 × 1646 |
+
+All key content sits inside the central ~84% so edge cropping won't cut anything important.
+
+**Regenerating:** `cd AppStore/Screenshots && swift make_assets.swift .` rebuilds every set from `raw/`.
 
 ### Text
 | Field | Value |
