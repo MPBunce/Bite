@@ -101,7 +101,7 @@ struct SavedMealsList: View {
                     }
                     Spacer()
                     Text(saved.nutrients.calories.kcal).monospacedDigit().foregroundStyle(.secondary)
-                    Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(.tint)
+                    Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.accentColor)
                 }
             }
             .tint(.primary)

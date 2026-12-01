@@ -6,11 +6,63 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B17E0000000000000000001A /* BiteWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B17E00000000000000000010 /* BiteWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B17E0000000000000000001C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B17E00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B17E00000000000000000013;
+			remoteInfo = BiteWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B17E0000000000000000001B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B17E0000000000000000001A /* BiteWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		B17E00000000000000000004 /* Bite.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bite.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B17E00000000000000000010 /* BiteWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BiteWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B17E0000000000000000001E /* Exceptions for "BiteWidgets" folder in "BiteWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B17E00000000000000000013 /* BiteWidgets */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		B17E00000000000000000011 /* BiteShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BiteShared;
+			sourceTree = "<group>";
+		};
+		B17E00000000000000000012 /* BiteWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B17E0000000000000000001E /* Exceptions for "BiteWidgets" folder in "BiteWidgets" target */,
+			);
+			path = BiteWidgets;
+			sourceTree = "<group>";
+		};
 		B17E00000000000000000005 /* Bite */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Bite;
@@ -26,6 +78,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B17E00000000000000000015 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -33,6 +92,8 @@
 			isa = PBXGroup;
 			children = (
 				B17E00000000000000000005 /* Bite */,
+				B17E00000000000000000011 /* BiteShared */,
+				B17E00000000000000000012 /* BiteWidgets */,
 				B17E00000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				B17E00000000000000000004 /* Bite.app */,
+				B17E00000000000000000010 /* BiteWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,13 +117,16 @@
 				B17E00000000000000000007 /* Sources */,
 				B17E00000000000000000008 /* Frameworks */,
 				B17E00000000000000000009 /* Resources */,
+				B17E0000000000000000001B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B17E0000000000000000001D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B17E00000000000000000005 /* Bite */,
+				B17E00000000000000000011 /* BiteShared */,
 			);
 			name = Bite;
 			packageProductDependencies = (
@@ -69,6 +134,29 @@
 			productName = Bite;
 			productReference = B17E00000000000000000004 /* Bite.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B17E00000000000000000013 /* BiteWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B17E00000000000000000017 /* Build configuration list for PBXNativeTarget "BiteWidgets" */;
+			buildPhases = (
+				B17E00000000000000000014 /* Sources */,
+				B17E00000000000000000015 /* Frameworks */,
+				B17E00000000000000000016 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B17E00000000000000000012 /* BiteWidgets */,
+				B17E00000000000000000011 /* BiteShared */,
+			);
+			name = BiteWidgets;
+			packageProductDependencies = (
+			);
+			productName = BiteWidgets;
+			productReference = B17E00000000000000000010 /* BiteWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -81,6 +169,9 @@
 				LastUpgradeCheck = 1630;
 				TargetAttributes = {
 					B17E00000000000000000006 = {
+						CreatedOnToolsVersion = 16.3;
+					};
+					B17E00000000000000000013 = {
 						CreatedOnToolsVersion = 16.3;
 					};
 				};
@@ -100,12 +191,20 @@
 			projectRoot = "";
 			targets = (
 				B17E00000000000000000006 /* Bite */,
+				B17E00000000000000000013 /* BiteWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B17E00000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B17E00000000000000000016 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +221,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B17E00000000000000000014 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B17E0000000000000000001D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B17E00000000000000000013 /* BiteWidgets */;
+			targetProxy = B17E0000000000000000001C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B17E0000000000000000000B /* Debug */ = {
@@ -183,11 +297,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Bite.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Bite-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Bite;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Bite reads your workouts and weigh-ins so your diary and progress stay up to date.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Bite saves the food, water and weight you log to Apple Health.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bite uses the camera to scan food barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -211,11 +329,15 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Bite.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Bite-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Bite;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Bite reads your workouts and weigh-ins so your diary and progress stay up to date.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Bite saves the food, water and weight you log to Apple Health.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bite uses the camera to scan food barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -228,6 +350,58 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mpbunce.Bite;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B17E00000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/BiteWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BiteWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Bite;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mpbunce.Bite.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B17E00000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/BiteWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BiteWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Bite;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mpbunce.Bite.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -251,6 +425,15 @@
 			buildConfigurations = (
 				B17E0000000000000000000E /* Debug */,
 				B17E0000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B17E00000000000000000017 /* Build configuration list for PBXNativeTarget "BiteWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B17E00000000000000000018 /* Debug */,
+				B17E00000000000000000019 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

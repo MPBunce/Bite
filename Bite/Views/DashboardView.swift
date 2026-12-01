@@ -3,6 +3,8 @@ import SwiftData
 
 struct DashboardView: View {
     let profile: UserProfile
+    @Environment(AppState.self) private var appState
+    @Environment(\.modelContext) private var context
     @State private var showingAddFood = false
     @State private var showingScanner = false
     @State private var showingAddExercise = false
@@ -55,6 +57,17 @@ struct DashboardView: View {
             }
             .sheet(isPresented: $showingLogWeight) {
                 LogWeightView(profile: profile)
+            }
+            // Widget buttons (bite://log-food, bite://scan, bite://add-water).
+            .onChange(of: appState.pendingLink, initial: true) { _, link in
+                guard let link else { return }
+                appState.pendingLink = nil
+                switch link {
+                case .logFood: showingAddFood = true
+                case .scan: showingScanner = true
+                case .addWater: context.insert(WaterEntry(date: .now, cups: profile.waterUnit.glassInCups))
+                case .diary: break
+                }
             }
         }
     }

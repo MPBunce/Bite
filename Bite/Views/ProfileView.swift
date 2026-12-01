@@ -5,6 +5,8 @@ struct ProfileView: View {
     @Bindable var profile: UserProfile
     @State private var showingPaywall = false
     @State private var showingLogWeight = false
+    @Environment(HealthManager.self) private var health
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         NavigationStack {
@@ -110,6 +112,42 @@ struct ProfileView: View {
                     Text("Units")
                 } footer: {
                     Text("Switching units only changes how things are shown. Your logged history is converted, not lost.")
+                }
+
+                Section {
+                    if health.isAvailable {
+                        Toggle(isOn: Binding(
+                            get: { health.isEnabled },
+                            set: { on in
+                                if on { Task { await health.enable() } } else { health.isEnabled = false }
+                            })) {
+                            Label("Apple Health", systemImage: "heart.fill")
+                        }
+                        if health.isEnabled {
+                            Button("Import Workouts & Weigh-ins Now", systemImage: "arrow.down.circle") {
+                                Task { await health.importFromHealth(context: context, profile: profile) }
+                            }
+                        }
+                    } else {
+                        Label("Apple Health isn't available on this device", systemImage: "heart.slash")
+                            .foregroundStyle(.secondary)
+                    }
+                    NavigationLink {
+                        RemindersView()
+                    } label: {
+                        Label("Reminders", systemImage: "bell.badge")
+                    }
+                } header: {
+                    Text("Connections")
+                } footer: {
+                    Text("With Apple Health on, Bite saves the food, water and weight you log, and imports workouts and weigh-ins from your Watch, scale or other apps.")
+                }
+                .alert("Apple Health", isPresented: Binding(
+                    get: { health.errorMessage != nil }, set: { if !$0 { health.errorMessage = nil } }
+                )) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(health.errorMessage ?? "")
                 }
 
                 PlusSection(profile: profile, showingPaywall: $showingPaywall)
