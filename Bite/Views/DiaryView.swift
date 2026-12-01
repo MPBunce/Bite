@@ -27,9 +27,6 @@ struct DiaryView: View {
                         RemainingEquation(goal: profile.calorieGoal(on: appState.selectedDate),
                                           food: day.food.calories,
                                           exercise: day.exerciseCalories)
-                    }
-
-                    Section("Nutrients") {
                         NutrientBars(nutrients: day.food, profile: profile)
                         if day.food.fiber + day.food.sugar + day.food.sodium > 0 {
                             HStack {
