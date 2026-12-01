@@ -368,11 +368,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Bite.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 69ML2GA87D;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Bite-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Bite;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Bite reads your workouts and weigh-ins so your diary and progress stay up to date.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Bite saves the food, water and weight you log to Apple Health.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bite uses the camera to scan food barcodes.";
@@ -400,11 +402,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Bite.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 69ML2GA87D;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Bite-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Bite;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Bite reads your workouts and weigh-ins so your diary and progress stay up to date.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Bite saves the food, water and weight you log to Apple Health.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bite uses the camera to scan food barcodes.";
@@ -430,6 +434,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/BiteWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 69ML2GA87D;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BiteWidgets/Info.plist;
@@ -456,6 +461,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/BiteWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 69ML2GA87D;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = BiteWidgets/Info.plist;
@@ -482,6 +488,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 69ML2GA87D;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -500,6 +507,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 69ML2GA87D;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
