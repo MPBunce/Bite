@@ -79,6 +79,22 @@ enum WaterUnit: String, CaseIterable, Identifiable {
     func format(_ cups: Double) -> String { "\(number(cups)) \(symbol(for: cups))" }
 }
 
+/// In-app light/dark override. Stored with @AppStorage("appearance").
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+
+    var icon: String {
+        switch self {
+        case .system: "circle.lefthalf.filled"
+        case .light: "sun.max.fill"
+        case .dark: "moon.fill"
+        }
+    }
+}
+
 extension Locale {
     var prefersMetric: Bool { measurementSystem == .metric }
 }

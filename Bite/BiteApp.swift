@@ -6,6 +6,7 @@ struct BiteApp: App {
     @State private var appState = AppState()
     @State private var plus = PlusStore()
     @State private var health = HealthManager()
+    @AppStorage("appearance") private var appearance: AppAppearance = .system
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +15,8 @@ struct BiteApp: App {
                 .environment(plus)
                 .environment(health)
                 .task { await plus.start() }
+                // nil = follow the iPhone's setting.
+                .preferredColorScheme(appearance == .light ? .light : appearance == .dark ? .dark : nil)
                 .onOpenURL { url in
                     if let link = BiteLink(url: url) { appState.open(link) }
                 }

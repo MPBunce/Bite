@@ -4,6 +4,7 @@ import SwiftData
 struct ProfileView: View {
     @Bindable var profile: UserProfile
     @State private var showingPaywall = false
+    @AppStorage("appearance") private var appearance: AppAppearance = .system
     @State private var showingLogWeight = false
     @Environment(HealthManager.self) private var health
     @Environment(\.modelContext) private var context
@@ -93,6 +94,16 @@ struct ProfileView: View {
                         Text("\(profile.waterUnit.format(profile.waterGoal)) per day")
                             .monospacedDigit()
                     }
+                }
+
+                Section("Appearance") {
+                    Picker("Appearance", selection: $appearance) {
+                        ForEach(AppAppearance.allCases) { option in
+                            Label(option.title, systemImage: option.icon).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
 
                 Section {
