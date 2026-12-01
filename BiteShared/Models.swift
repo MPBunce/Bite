@@ -71,15 +71,15 @@ enum Meal: String, CaseIterable, Identifiable, Codable {
 
 @Model
 final class Food {
-    var name: String
-    var brand: String
-    var servingSize: Double
-    var servingUnit: String
-    var calories: Double
-    var protein: Double
-    var carbs: Double
-    var fat: Double
-    var isCustom: Bool
+    var name: String = ""
+    var brand: String = ""
+    var servingSize: Double = 0
+    var servingUnit: String = ""
+    var calories: Double = 0
+    var protein: Double = 0
+    var carbs: Double = 0
+    var fat: Double = 0
+    var isCustom: Bool = false
     var isFavorite: Bool = false
     var lastUsed: Date?
     var useCount: Int = 0
@@ -152,20 +152,20 @@ final class Food {
 /// source food never changes past diary days.
 @Model
 final class FoodEntry {
-    var date: Date
-    var mealRaw: String
-    var servings: Double
-    var name: String
-    var brand: String
-    var servingDescription: String
-    var caloriesPerServing: Double
-    var proteinPerServing: Double
-    var carbsPerServing: Double
-    var fatPerServing: Double
+    var date: Date = Date.now
+    var mealRaw: String = ""
+    var servings: Double = 0
+    var name: String = ""
+    var brand: String = ""
+    var servingDescription: String = ""
+    var caloriesPerServing: Double = 0
+    var proteinPerServing: Double = 0
+    var carbsPerServing: Double = 0
+    var fatPerServing: Double = 0
     var fiberPerServing: Double = 0
     var sugarPerServing: Double = 0
     var sodiumPerServing: Double = 0
-    var createdAt: Date
+    var createdAt: Date = Date.now
 
     init(date: Date, meal: Meal, servings: Double, name: String, brand: String,
          servingDescription: String, perServing: Nutrients) {
@@ -206,11 +206,11 @@ final class FoodEntry {
 
 @Model
 final class ExerciseEntry {
-    var date: Date
-    var name: String
-    var minutes: Int
-    var caloriesBurned: Double
-    var createdAt: Date
+    var date: Date = Date.now
+    var name: String = ""
+    var minutes: Int = 0
+    var caloriesBurned: Double = 0
+    var createdAt: Date = Date.now
     /// Set when imported from an Apple Health workout, so re-imports don't duplicate it.
     var healthID: String?
 
@@ -225,9 +225,9 @@ final class ExerciseEntry {
 
 @Model
 final class WaterEntry {
-    var date: Date
-    var cups: Double
-    var createdAt: Date
+    var date: Date = Date.now
+    var cups: Double = 0
+    var createdAt: Date = Date.now
 
     init(date: Date, cups: Double = 1) {
         self.date = date.startOfDay
@@ -238,8 +238,8 @@ final class WaterEntry {
 
 @Model
 final class WeightEntry {
-    var date: Date
-    var pounds: Double
+    var date: Date = Date.now
+    var pounds: Double = 0
     /// Set when imported from Apple Health (e.g. a smart scale).
     var healthID: String?
 
@@ -289,9 +289,11 @@ struct MealItem: Codable, Hashable, Identifiable {
 /// A named group of foods logged together ("My usual breakfast").
 @Model
 final class SavedMeal {
-    var name: String
-    var itemsData: Data
-    var createdAt: Date
+    /// Stable identifier for Siri / Shortcuts.
+    var uuid: UUID = UUID()
+    var name: String = ""
+    var itemsData: Data = Data()
+    var createdAt: Date = Date.now
     var lastUsed: Date?
 
     init(name: String, items: [MealItem]) {

@@ -6,6 +6,7 @@ struct ProfileView: View {
     @State private var showingPaywall = false
     @AppStorage("appearance") private var appearance: AppAppearance = .system
     @State private var showingLogWeight = false
+    @State private var iCloudSync = SharedStore.iCloudEnabled
     @Environment(HealthManager.self) private var health
     @Environment(\.modelContext) private var context
 
@@ -143,6 +144,17 @@ struct ProfileView: View {
                         Label("Apple Health isn't available on this device", systemImage: "heart.slash")
                             .foregroundStyle(.secondary)
                     }
+                    Toggle(isOn: Binding(
+                        get: { iCloudSync },
+                        set: { iCloudSync = $0; SharedStore.iCloudEnabled = $0 })) {
+                        Label("iCloud Sync", systemImage: "icloud")
+                    }
+                    if iCloudSync != SharedStore.isUsingICloud {
+                        Text(iCloudSync
+                             ? "Close and reopen Bite to start syncing. If it doesn't turn on, check you're signed in to iCloud in Settings."
+                             : "Close and reopen Bite to stop syncing. Your data stays on this iPhone.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     NavigationLink {
                         RemindersView()
                     } label: {
@@ -151,7 +163,7 @@ struct ProfileView: View {
                 } header: {
                     Text("Connections")
                 } footer: {
-                    Text("With Apple Health on, Bite saves the food, water and weight you log, and imports workouts and weigh-ins from your Watch, scale or other apps.")
+                    Text("iCloud Sync keeps your diary on all your devices and safe if you lose your phone. With Apple Health on, Bite saves the food, water and weight you log, and imports workouts and weigh-ins from your Watch, scale or other apps.")
                 }
                 .alert("Apple Health", isPresented: Binding(
                     get: { health.errorMessage != nil }, set: { if !$0 { health.errorMessage = nil } }

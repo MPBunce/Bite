@@ -1,4 +1,6 @@
 import Foundation
+import SwiftData
+import WidgetKit
 
 /// Today's numbers, written by the app and read by the widgets through the shared App Group.
 struct WidgetSnapshot: Codable {
@@ -46,6 +48,35 @@ struct WidgetSnapshot: Codable {
     static func load() -> WidgetSnapshot? {
         guard let data = UserDefaults(suiteName: appGroup)?.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
+    }
+
+    /// Builds today's snapshot from the shared store, saves it, and refreshes widgets.
+    @MainActor
+    @discardableResult
+    static func refresh(from context: ModelContext, reloadWidgets: Bool = true) -> WidgetSnapshot? {
+        guard let profile = try? context.fetch(FetchDescriptor<UserProfile>(sortBy: [SortDescriptor(\.createdAt)])).first
+        else { return nil }
+        let start = Date.now.startOfDay, end = start.adding(days: 1)
+        let foods = (try? context.fetch(FetchDescriptor<FoodEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
+        let exercise = (try? context.fetch(FetchDescriptor<ExerciseEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
+        let water = (try? context.fetch(FetchDescriptor<WaterEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
+
+        let n = foods.reduce(Nutrients.zero) { $0 + $1.nutrients }
+        let cups = water.reduce(0) { $0 + $1.cups }
+        let unit = profile.waterUnit
+        let snapshot = WidgetSnapshot(
+            date: .now,
+            calorieGoal: profile.calorieGoal,
+            foodCalories: n.calories,
+            exerciseCalories: exercise.reduce(0) { $0 + $1.caloriesBurned },
+            carbs: n.carbs, carbsGoal: profile.carbsGoal,
+            fat: n.fat, fatGoal: profile.fatGoal,
+            protein: n.protein, proteinGoal: profile.proteinGoal,
+            waterText: "\(unit.number(cups)) / \(unit.format(profile.waterGoal))",
+            waterProgress: profile.waterGoal > 0 ? cups / profile.waterGoal : 0)
+        snapshot.save()
+        if reloadWidgets { WidgetCenter.shared.reloadAllTimelines() }
+        return snapshot
     }
 
     static let placeholder = WidgetSnapshot(

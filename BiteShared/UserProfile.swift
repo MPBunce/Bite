@@ -67,6 +67,7 @@ enum WeeklyGoal {
 @Model
 final class UserProfile {
     var hasOnboarded: Bool = false
+    var createdAt: Date = Date.now
     var sexRaw: String = Sex.male.rawValue
     var age: Int = 30
     var heightInches: Double = 70

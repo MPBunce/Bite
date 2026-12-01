@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 
 private let brand = Color(red: 0.133, green: 0.722, blue: 0.459)
 private let carbsColor = Color.cyan
@@ -16,21 +17,36 @@ struct BiteProvider: TimelineProvider {
         BiteEntry(date: .now, snapshot: .placeholder)
     }
 
+    /// Reads today straight from the shared store; falls back to the app's last snapshot.
+    @MainActor
+    private func latest() -> WidgetSnapshot {
+        WidgetSnapshot.refresh(from: SharedStore.shared.mainContext, reloadWidgets: false)
+            ?? WidgetSnapshot.load() ?? .placeholder
+    }
+
     func getSnapshot(in context: Context, completion: @escaping (BiteEntry) -> Void) {
-        let snapshot = context.isPreview ? .placeholder : (WidgetSnapshot.load() ?? .placeholder)
-        completion(BiteEntry(date: .now, snapshot: snapshot.current()))
+        if context.isPreview {
+            completion(BiteEntry(date: .now, snapshot: .placeholder))
+            return
+        }
+        Task { @MainActor in completion(BiteEntry(date: .now, snapshot: latest().current())) }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BiteEntry>) -> Void) {
+        Task { @MainActor in
+            completion(timeline(from: latest()))
+        }
+    }
+
+    private func timeline(from snapshot: WidgetSnapshot) -> Timeline<BiteEntry> {
         let now = Date.now
-        let snapshot = WidgetSnapshot.load() ?? .placeholder
         let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(24 * 3600)
         // Show today's numbers now, then a fresh day at midnight. The app reloads us on every change.
         let entries = [
             BiteEntry(date: now, snapshot: snapshot.current(at: now)),
             BiteEntry(date: midnight, snapshot: snapshot.current(at: midnight)),
         ]
-        completion(Timeline(entries: entries, policy: .after(midnight.addingTimeInterval(60))))
+        return Timeline(entries: entries, policy: .after(midnight.addingTimeInterval(60)))
     }
 }
 
@@ -115,7 +131,9 @@ struct CaloriesWidgetView: View {
                 HStack(spacing: 6) {
                     Link(destination: BiteLink.logFood.url) { chip("plus", "Food") }
                     Link(destination: BiteLink.scan.url) { chip("barcode.viewfinder", "Scan") }
-                    Link(destination: BiteLink.addWater.url) { chip("drop.fill", "Water") }
+                    // Logs a glass right from the Home Screen, no app launch.
+                    Button(intent: LogWaterIntent()) { chip("drop.fill", "Water") }
+                        .buttonStyle(.plain)
                 }
                 .padding(.top, 2)
             }

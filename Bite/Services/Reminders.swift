@@ -1,21 +1,33 @@
 import SwiftUI
+import SwiftData
 import UserNotifications
 
-/// Daily local reminders to log meals and weigh in.
+/// Meal and weigh-in reminders. Scheduled one day at a time (a week ahead) so a reminder
+/// can be skipped for today once that meal, or a weigh-in, is already logged.
 enum Reminders {
     struct Item: Identifiable {
         let id: String
         let title: String
         let body: String
         let defaultMinutes: Int // minutes after midnight
+        /// The diary meal that satisfies this reminder (nil = weigh-in).
+        let meal: Meal?
     }
 
     static let items: [Item] = [
-        Item(id: "breakfast", title: "Breakfast", body: "What did you have for breakfast? Log it in Bite.", defaultMinutes: 8 * 60 + 30),
-        Item(id: "lunch", title: "Lunch", body: "Lunch time! Take 10 seconds to log it.", defaultMinutes: 12 * 60 + 30),
-        Item(id: "dinner", title: "Dinner", body: "Don't forget to log dinner.", defaultMinutes: 19 * 60),
-        Item(id: "weighin", title: "Weigh-in", body: "Morning weigh-in: step on the scale and log it.", defaultMinutes: 7 * 60),
+        Item(id: "breakfast", title: "Breakfast", body: "What did you have for breakfast? Log it in Bite.",
+             defaultMinutes: 8 * 60 + 30, meal: .breakfast),
+        Item(id: "lunch", title: "Lunch", body: "Lunch time! Take 10 seconds to log it.",
+             defaultMinutes: 12 * 60 + 30, meal: .lunch),
+        Item(id: "dinner", title: "Dinner", body: "Don't forget to log dinner.",
+             defaultMinutes: 19 * 60, meal: .dinner),
+        Item(id: "weighin", title: "Weigh-in", body: "Morning weigh-in: step on the scale and log it.",
+             defaultMinutes: 7 * 60, meal: nil),
     ]
+
+    private static let daysAhead = 7
+    private static let skipKey = "reminders.skipToday"
+    private static let skipDateKey = "reminders.skipDate"
 
     static func enabledKey(_ id: String) -> String { "reminder.\(id).enabled" }
     static func timeKey(_ id: String) -> String { "reminder.\(id).minutes" }
@@ -24,24 +36,60 @@ enum Reminders {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    /// Rebuilds all scheduled reminders from saved settings.
+    /// Reminder IDs already satisfied today ("lunch" once lunch is logged).
+    private static var skippedToday: Set<String> {
+        let defaults = UserDefaults.standard
+        guard let date = defaults.object(forKey: skipDateKey) as? Date,
+              Calendar.current.isDateInToday(date) else { return [] }
+        return Set(defaults.stringArray(forKey: skipKey) ?? [])
+    }
+
+    /// Called whenever today's diary changes.
+    @MainActor
+    static func skipTodayIfLogged(context: ModelContext) {
+        let start = Date.now.startOfDay, end = start.adding(days: 1)
+        let foods = (try? context.fetch(FetchDescriptor<FoodEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
+        let weighed = ((try? context.fetchCount(FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? 0) > 0
+        let logged = Set(foods.map(\.meal))
+        var skip = Set(items.filter { $0.meal.map(logged.contains) ?? weighed }.map(\.id))
+        skip.formUnion(skippedToday) // never un-skip once handled today
+        let savedToday = (UserDefaults.standard.object(forKey: skipDateKey) as? Date)
+            .map { Calendar.current.isDateInToday($0) } ?? false
+        if savedToday && skip == skippedToday { return }
+        UserDefaults.standard.set(Array(skip), forKey: skipKey)
+        UserDefaults.standard.set(Date.now, forKey: skipDateKey)
+        reschedule()
+    }
+
+    /// Rebuilds the next week of reminders from saved settings.
     static func reschedule() {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: items.map(\.id))
         let defaults = UserDefaults.standard
-        for item in items where defaults.bool(forKey: enabledKey(item.id)) {
-            let minutes = defaults.object(forKey: timeKey(item.id)) as? Int ?? item.defaultMinutes
-            let content = UNMutableNotificationContent()
-            content.title = "Bite"
-            content.body = item.body
-            content.sound = .default
-            var time = DateComponents()
-            time.hour = minutes / 60
-            time.minute = minutes % 60
-            let request = UNNotificationRequest(
-                identifier: item.id, content: content,
-                trigger: UNCalendarNotificationTrigger(dateMatching: time, repeats: true))
-            center.add(request)
+        let skip = skippedToday
+        center.getPendingNotificationRequests { pending in
+            let ours = pending.map(\.identifier).filter { id in items.contains { id.hasPrefix($0.id) } }
+            center.removePendingNotificationRequests(withIdentifiers: ours)
+
+            let calendar = Calendar.current
+            for item in items where defaults.bool(forKey: enabledKey(item.id)) {
+                let minutes = defaults.object(forKey: timeKey(item.id)) as? Int ?? item.defaultMinutes
+                for offset in 0..<daysAhead {
+                    if offset == 0 && skip.contains(item.id) { continue }
+                    let day = Date.now.startOfDay.adding(days: offset)
+                    let fire = day.addingTimeInterval(TimeInterval(minutes * 60))
+                    guard fire > .now else { continue }
+
+                    let content = UNMutableNotificationContent()
+                    content.title = "Bite"
+                    content.body = item.body
+                    content.sound = .default
+                    let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+                    let id = "\(item.id)-\(parts.year!)-\(parts.month!)-\(parts.day!)"
+                    center.add(UNNotificationRequest(
+                        identifier: id, content: content,
+                        trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+                }
+            }
         }
     }
 }
@@ -56,7 +104,7 @@ struct RemindersView: View {
                     ReminderRow(item: item, permissionDenied: $permissionDenied)
                 }
             } footer: {
-                Text("Reminders repeat every day at the time you choose.")
+                Text("Reminders skip themselves on days you've already logged that meal or weighed in.")
             }
             if permissionDenied {
                 Section {

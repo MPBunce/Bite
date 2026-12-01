@@ -21,15 +21,7 @@ struct BiteApp: App {
                     if let link = BiteLink(url: url) { appState.open(link) }
                 }
         }
-        .modelContainer(for: [
-            Food.self,
-            FoodEntry.self,
-            ExerciseEntry.self,
-            WaterEntry.self,
-            WeightEntry.self,
-            UserProfile.self,
-            SavedMeal.self,
-        ])
+        .modelContainer(SharedStore.shared)
     }
 }
 
@@ -70,7 +62,11 @@ struct RootView: View {
                     .onAppear { context.insert(UserProfile()) }
             }
         }
-        .task { FoodSeeder.seedIfNeeded(context) }
+        .task {
+            FoodSeeder.seedIfNeeded(context)
+            DuplicateCleaner.run(context)
+            BiteShortcuts.updateAppShortcutParameters()
+        }
     }
 }
 
