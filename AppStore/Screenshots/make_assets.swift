@@ -100,7 +100,8 @@ for (folder, W, H) in screenshotSets {
 
 func banner(_ path: String, _ W: Int, _ H: Int, headline: String, tagline: String, shots: [String]) {
     render(path, W, H) { w, h in
-        let s = h / 1646
+        // Scale by whichever side is tighter so text fits on wide (16:9, 7:3) and 3:2 canvases.
+        let s = min(h / 1646, w / 2930)
         // Keep everything inside a centered safe area (Apple may crop edges on some layouts).
         let safe = NSRect(x: w * 0.08, y: h * 0.10, width: w * 0.84, height: h * 0.80)
 
@@ -120,12 +121,17 @@ func banner(_ path: String, _ W: Int, _ H: Int, headline: String, tagline: Strin
             .draw(in: NSRect(x: leftX, y: midY - 420 * s, width: safe.width * 0.5, height: 240 * s))
 
         // Right: fanned phones.
-        let phoneH = safe.height * 1.05
-        let phoneW = phoneH / 2868 * 1320
+        // Phones live in the right ~55% of the safe area; size them to fit both ways.
+        var phoneH = safe.height * 1.05
+        var phoneW = phoneH / 2868 * 1320
+        if phoneW * 2.25 > safe.width * 0.56 {
+            phoneW = safe.width * 0.56 / 2.25
+            phoneH = phoneW / 1320 * 2868
+        }
         let baseX = safe.maxX - phoneW * 2.25
         for (i, name) in shots.enumerated() {
             let x = baseX + CGFloat(i) * phoneW * 0.62
-            let y = safe.minY - phoneH * 0.08 + CGFloat(i == 1 ? 1 : 0) * phoneH * 0.06
+            let y = safe.midY - phoneH * 0.52 + CGFloat(i == 1 ? 1 : 0) * phoneH * 0.06
             drawPhone(image(name), in: NSRect(x: x, y: y, width: phoneW, height: phoneH), scale: s * 0.6)
         }
     }
@@ -136,6 +142,11 @@ try? FileManager.default.createDirectory(atPath: promo, withIntermediateDirector
 banner("\(promo)/header-5244x2950.png", 5244, 2950,
        headline: "Bite", tagline: "Calories, macros and progress.\nEvery tool, free.",
        shots: ["2-diary", "1-dashboard", "5-progress"])
+for (W, H) in [(3840, 2560), (1920, 1280)] {
+    banner("\(promo)/header-\(W)x\(H).png", W, H,
+           headline: "Bite", tagline: "Calories, macros and progress.\nEvery tool, free.",
+           shots: ["2-diary", "1-dashboard", "5-progress"])
+}
 banner("\(promo)/search-results-3840x1646.png", 3840, 1646,
        headline: "Bite", tagline: "The calm calorie counter.\nNo ads. No accounts.",
        shots: ["2-diary", "1-dashboard", "5-progress"])

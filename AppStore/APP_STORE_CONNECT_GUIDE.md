@@ -71,7 +71,7 @@ All files are in `AppStore/Screenshots/`, opaque PNGs at Apple's exact sizes. Up
 ### Promotional artwork (App Store featuring)
 | Asset | File | Size |
 |---|---|---|
-| Header | `Promotional/header-5244x2950.png` | 5244 × 2950 |
+| Header | `Promotional/header-5244x2950.png`, `header-3840x2560.png`, `header-1920x1280.png` | 5244 × 2950, 3840 × 2560, 1920 × 1280 |
 | Search results | `Promotional/search-results-3840x1646.png` | 3840 × 1646 |
 
 All key content sits inside the central ~84% so edge cropping won't cut anything important.
