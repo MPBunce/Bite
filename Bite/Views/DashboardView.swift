@@ -144,6 +144,8 @@ struct MacrosCard: View {
                 ring("Protein", consumed.protein, profile.proteinGoal, Theme.protein)
             }
             .padding(.horizontal, 8)
+            Divider()
+            MicroBars(nutrients: consumed, profile: profile)
         }
         .card()
     }
