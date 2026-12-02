@@ -147,7 +147,9 @@ for (W, H) in [(3840, 2560), (1920, 1280)] {
            headline: "Bite", tagline: "Calories, macros and progress.\nEvery tool, free.",
            shots: ["2-diary", "1-dashboard", "5-progress"])
 }
-banner("\(promo)/search-results-3840x1646.png", 3840, 1646,
-       headline: "Bite", tagline: "The calm calorie counter.\nNo ads. No accounts.",
-       shots: ["2-diary", "1-dashboard", "5-progress"])
+for (W, H) in [(5244, 2950), (3840, 2560), (1920, 1280)] {
+    banner("\(promo)/search-results-\(W)x\(H).png", W, H,
+           headline: "Bite", tagline: "The calm calorie counter.\nNo ads. No accounts.",
+           shots: ["2-diary", "1-dashboard", "5-progress"])
+}
 print("done")
