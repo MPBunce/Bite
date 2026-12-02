@@ -60,6 +60,7 @@ struct WidgetSnapshot: Codable {
         let foods = (try? context.fetch(FetchDescriptor<FoodEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
         let exercise = (try? context.fetch(FetchDescriptor<ExerciseEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
         let water = (try? context.fetch(FetchDescriptor<WaterEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
+        let active = (try? context.fetch(FetchDescriptor<ActivityDay>(predicate: #Predicate { $0.date >= start && $0.date < end })))?.first?.activeCalories ?? 0
 
         let n = foods.reduce(Nutrients.zero) { $0 + $1.nutrients }
         let cups = water.reduce(0) { $0 + $1.cups }
@@ -68,7 +69,7 @@ struct WidgetSnapshot: Codable {
             date: .now,
             calorieGoal: profile.calorieGoal,
             foodCalories: n.calories,
-            exerciseCalories: exercise.reduce(0) { $0 + $1.caloriesBurned },
+            exerciseCalories: ActivityDay.burned(logged: exercise.reduce(0) { $0 + $1.caloriesBurned }, active: active),
             carbs: n.carbs, carbsGoal: profile.carbsGoal,
             fat: n.fat, fatGoal: profile.fatGoal,
             protein: n.protein, proteinGoal: profile.proteinGoal,

@@ -28,15 +28,7 @@ struct DiaryView: View {
                                           food: day.food.calories,
                                           exercise: day.exerciseCalories)
                         NutrientBars(nutrients: day.food, profile: profile)
-                        if day.food.fiber + day.food.sugar + day.food.sodium > 0 {
-                            HStack {
-                                micro("Fiber", day.food.fiber.grams)
-                                Spacer()
-                                micro("Sugar", day.food.sugar.grams)
-                                Spacer()
-                                micro("Sodium", "\(day.food.sodium.kcal) mg")
-                            }
-                        }
+                        MicroBars(nutrients: day.food, profile: profile)
                     }
 
                     Section {
@@ -61,6 +53,19 @@ struct DiaryView: View {
                         }
                         .onDelete { offsets in
                             offsets.map { day.exercises[$0] }.forEach(context.delete)
+                        }
+                        if let steps = day.steps {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Label("Apple Health Activity", systemImage: "figure.walk")
+                                    Text("\(Int(steps).formatted()) steps · \(day.activeCalories.kcal) active cal")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(day.activityAdjustment > 0 ? "+\(day.activityAdjustment.kcal)" : "included")
+                                    .monospacedDigit()
+                                    .foregroundStyle(day.activityAdjustment > 0 ? .primary : .secondary)
+                            }
                         }
                         Button("Add Exercise", systemImage: "plus") { showingAddExercise = true }
                     } header: {
@@ -132,7 +137,9 @@ struct DiaryView: View {
             Button("Add Food", systemImage: "plus") { addFoodMeal = meal }
         } header: {
             HStack {
-                sectionHeader(meal.title, icon: meal.icon, calories: day.calories(for: meal))
+                sectionHeader(meal.title, icon: meal.icon, calories: day.calories(for: meal),
+                              target: profile.mealTargetsEnabled
+                                  ? profile.mealTarget(meal, on: appState.selectedDate) : nil)
                 mealMenu(meal, entries: entries)
             }
         }
@@ -166,19 +173,17 @@ struct DiaryView: View {
         .accessibilityLabel("\(meal.title) options")
     }
 
-    private func micro(_ title: String, _ value: String) -> some View {
-        HStack(spacing: 6) {
-            Text(title).foregroundStyle(.secondary)
-            Text(value).bold().monospacedDigit()
-        }
-        .font(.footnote)
-    }
-
-    private func sectionHeader(_ title: String, icon: String, calories: Double) -> some View {
+    private func sectionHeader(_ title: String, icon: String, calories: Double, target: Int? = nil) -> some View {
         HStack {
             Label(title, systemImage: icon)
             Spacer()
-            Text(calories.kcal).monospacedDigit()
+            if let target {
+                (Text(calories.kcal).foregroundColor(calories > Double(target) * 1.05 ? .red : .primary)
+                 + Text(" / \(target.formatted())").foregroundColor(.secondary))
+                    .monospacedDigit()
+            } else {
+                Text(calories.kcal).monospacedDigit()
+            }
         }
         .font(.subheadline.weight(.semibold))
     }
@@ -293,5 +298,40 @@ struct NutrientBars: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name): \(Int(value.rounded())) of \(Int(goal.rounded())) grams")
+    }
+}
+
+/// Fiber (a minimum to reach) plus sugar and sodium (limits to stay under).
+struct MicroBars: View {
+    let nutrients: Nutrients
+    let profile: UserProfile
+
+    var body: some View {
+        HStack(spacing: 14) {
+            bar("Fiber", nutrients.fiber, profile.fiberGoal, unit: "g", isLimit: false)
+            bar("Sugar", nutrients.sugar, profile.sugarGoal, unit: "g", isLimit: true)
+            bar("Sodium", nutrients.sodium, profile.sodiumGoal, unit: "mg", isLimit: true)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func bar(_ name: String, _ value: Double, _ goal: Double, unit: String, isLimit: Bool) -> some View {
+        let over = isLimit && value > goal
+        let met = !isLimit && value >= goal
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 3) {
+                Text(name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                if met { Image(systemName: "checkmark.circle.fill").font(.caption2).foregroundStyle(.green) }
+            }
+            (Text("\(Int(value.rounded()))").font(.subheadline.weight(.semibold)).foregroundColor(over ? .red : .primary)
+             + Text(" / \(Int(goal.rounded()))\(unit)").font(.caption2).foregroundColor(.secondary))
+                .monospacedDigit()
+            ProgressView(value: min(goal > 0 ? value / goal : 0, 1))
+                .tint(over ? .red : met ? .green : .gray)
+                .scaleEffect(x: 1, y: 0.6, anchor: .center)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name): \(Int(value.rounded())) of \(Int(goal.rounded())) \(unit == "g" ? "grams" : "milligrams")\(isLimit ? " limit" : " goal")")
     }
 }

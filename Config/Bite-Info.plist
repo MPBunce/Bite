@@ -17,5 +17,7 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>USDAAPIKey</key>
+	<string>$(USDA_API_KEY)</string>
 </dict>
 </plist>

@@ -21,7 +21,8 @@ struct DashboardView: View {
                                      exercise: day.exerciseCalories)
                         MacrosCard(consumed: day.food, profile: profile)
                         HStack(alignment: .top, spacing: 16) {
-                            ExerciseTile(minutes: day.exerciseMinutes, calories: day.exerciseCalories) {
+                            ExerciseTile(minutes: day.exerciseMinutes, calories: day.exerciseCalories,
+                                         steps: day.steps) {
                                 showingAddExercise = true
                             }
                             WeightTile(profile: profile) { showingLogWeight = true }
@@ -166,6 +167,7 @@ struct MacrosCard: View {
 struct ExerciseTile: View {
     let minutes: Int
     let calories: Double
+    var steps: Double? = nil
     let onAdd: () -> Void
 
     var body: some View {
@@ -178,7 +180,8 @@ struct ExerciseTile: View {
             }
             Text(calories.kcal).font(.title2.bold()).monospacedDigit()
             + Text(" cal").font(.subheadline).foregroundColor(.secondary)
-            Text("\(minutes) min").font(.subheadline).foregroundStyle(.secondary)
+            Text(steps.map { "\(Int($0).formatted()) steps" } ?? "\(minutes) min")
+                .font(.subheadline).foregroundStyle(.secondary)
         }
         .card()
     }

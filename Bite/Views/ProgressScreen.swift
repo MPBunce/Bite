@@ -102,12 +102,25 @@ struct ProgressScreen: View {
                 let pad = unit == .kg ? 1.5 : 3
                 let lo = (values.min() ?? 0) - pad
                 let hi = (values.max() ?? 0) + pad
+                let trend = WeightTrend.smoothed(weights.map(\.pounds))
                 Chart {
+                    // Raw weigh-ins: light dots and a thin line.
                     ForEach(weights) { entry in
-                        LineMark(x: .value("Date", entry.date), y: .value("Weight", unit.fromPounds(entry.pounds)))
-                            .interpolationMethod(.catmullRom)
+                        LineMark(x: .value("Date", entry.date), y: .value("Weight", unit.fromPounds(entry.pounds)),
+                                 series: .value("Series", "Weigh-ins"))
+                            .foregroundStyle(Color.secondary.opacity(0.35))
+                            .lineStyle(StrokeStyle(lineWidth: 1))
                         PointMark(x: .value("Date", entry.date), y: .value("Weight", unit.fromPounds(entry.pounds)))
-                            .symbolSize(30)
+                            .foregroundStyle(Color.secondary.opacity(0.6))
+                            .symbolSize(22)
+                    }
+                    // Smoothed trend: the real direction, without day-to-day water swings.
+                    ForEach(Array(zip(weights, trend)), id: \.0.id) { entry, value in
+                        LineMark(x: .value("Date", entry.date), y: .value("Weight", unit.fromPounds(value)),
+                                 series: .value("Series", "Trend"))
+                            .foregroundStyle(Color.accentColor)
+                            .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .interpolationMethod(.catmullRom)
                     }
                     RuleMark(y: .value("Goal", unit.fromPounds(profile.goalWeight)))
                         .foregroundStyle(.green)
@@ -118,6 +131,18 @@ struct ProgressScreen: View {
                 }
                 .chartYScale(domain: lo...hi)
                 .frame(height: 220)
+                if let last = trend.last, weights.count >= 3 {
+                    let weekAgo = WeightTrend.value(daysAgo: 7, weights: weights, trend: trend)
+                    HStack(spacing: 6) {
+                        Circle().fill(Color.accentColor).frame(width: 8, height: 8)
+                        Text("Trend \(unit.format(last))").font(.subheadline.weight(.semibold))
+                        if let weekAgo {
+                            let change = last - weekAgo
+                            Text("· \(change <= 0 ? "down" : "up") \(unit.format(abs(change))) this week")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
         }
         .card()
@@ -267,5 +292,25 @@ func syncCurrentWeight(profile: UserProfile, context: ModelContext) {
     descriptor.fetchLimit = 1
     if let latest = try? context.fetch(descriptor).first {
         profile.currentWeight = latest.pounds
+    }
+}
+
+/// Exponentially smoothed weight trend (the "moving average" many trackers show).
+/// Each new weigh-in moves the trend 25% of the way toward it, so single-day
+/// water swings barely register but real change shows up within a week or two.
+enum WeightTrend {
+    static func smoothed(_ values: [Double], alpha: Double = 0.25) -> [Double] {
+        var result: [Double] = []
+        for value in values {
+            result.append(result.last.map { $0 + alpha * (value - $0) } ?? value)
+        }
+        return result
+    }
+
+    /// Trend value at the last weigh-in on or before `daysAgo` days ago.
+    static func value(daysAgo: Int, weights: [WeightEntry], trend: [Double]) -> Double? {
+        let cutoff = Date.now.adding(days: -daysAgo)
+        guard let index = weights.lastIndex(where: { $0.date <= cutoff }) else { return nil }
+        return trend[index]
     }
 }

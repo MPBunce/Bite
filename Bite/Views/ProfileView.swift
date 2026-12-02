@@ -88,6 +88,48 @@ struct ProfileView: View {
                     }
                 }
 
+                Section {
+                    Stepper(value: $profile.fiberGoal, in: 10...70, step: 1) {
+                        LabeledContent("Fiber (at least)", value: "\(Int(profile.fiberGoal))g")
+                    }
+                    Stepper(value: $profile.sugarGoal, in: 10...150, step: 5) {
+                        LabeledContent("Sugar (at most)", value: "\(Int(profile.sugarGoal))g")
+                    }
+                    Stepper(value: $profile.sodiumGoal, in: 1000...5000, step: 100) {
+                        LabeledContent("Sodium (at most)", value: "\(Int(profile.sodiumGoal).formatted()) mg")
+                    }
+                } header: {
+                    Text("Nutrient Goals")
+                } footer: {
+                    Text("Common guidelines: 25–38 g fiber, under 50 g sugar and 2,300 mg sodium a day.")
+                }
+
+                Section {
+                    Toggle("Calorie Target per Meal", isOn: $profile.mealTargetsEnabled)
+                    if profile.mealTargetsEnabled {
+                        ForEach(Array(Meal.allCases.enumerated()), id: \.element) { index, meal in
+                            Stepper(value: mealPercent(index), in: 0...100, step: 5) {
+                                HStack {
+                                    Label(meal.title, systemImage: meal.icon)
+                                    Spacer()
+                                    Text("\(profile.mealTargetPercents[index])% · \(profile.mealTarget(meal, on: .now).formatted()) cal")
+                                        .foregroundStyle(.secondary).monospacedDigit()
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Meal Targets")
+                } footer: {
+                    let total = profile.mealTargetPercents.reduce(0, +)
+                    if profile.mealTargetsEnabled && total != 100 {
+                        Label("Meals add up to \(total)%. They should total 100%.", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    } else {
+                        Text("Shows a target next to each meal in your Diary.")
+                    }
+                }
+
                 Section("Water") {
                     Stepper(value: waterGoalInUnit,
                             in: profile.waterUnit.glass...profile.waterUnit.fromCups(20),
@@ -139,6 +181,21 @@ struct ProfileView: View {
                             Button("Import Workouts & Weigh-ins Now", systemImage: "arrow.down.circle") {
                                 Task { await health.importFromHealth(context: context, profile: profile) }
                             }
+                            Toggle(isOn: Binding(
+                                get: { profile.useActivityCalories },
+                                set: { on in
+                                    profile.useActivityCalories = on
+                                    if on {
+                                        Task {
+                                            await health.enable() // asks for steps/active energy if new
+                                            await health.importFromHealth(context: context, profile: profile)
+                                        }
+                                    } else {
+                                        health.clearActivity(context: context)
+                                    }
+                                })) {
+                                Label("Count Steps & Activity", systemImage: "figure.walk")
+                            }
                         }
                     } else {
                         Label("Apple Health isn't available on this device", systemImage: "heart.slash")
@@ -163,7 +220,7 @@ struct ProfileView: View {
                 } header: {
                     Text("Connections")
                 } footer: {
-                    Text("iCloud Sync keeps your diary on all your devices and safe if you lose your phone. With Apple Health on, Bite saves the food, water and weight you log, and imports workouts and weigh-ins from your Watch, scale or other apps.")
+                    Text("iCloud Sync keeps your diary on all your devices and safe if you lose your phone. With Apple Health on, Bite saves the food, water and weight you log, and imports workouts and weigh-ins from your Watch, scale or other apps. Count Steps & Activity adds the active calories your iPhone or Watch measures to your daily budget, and sets your base goal from a resting baseline so nothing is counted twice.")
                 }
                 .alert("Apple Health", isPresented: Binding(
                     get: { health.errorMessage != nil }, set: { if !$0 { health.errorMessage = nil } }
@@ -185,6 +242,15 @@ struct ProfileView: View {
             .sheet(isPresented: $showingLogWeight) { LogWeightView(profile: profile) }
             .sheet(isPresented: $showingPaywall) { PlusPaywallView() }
         }
+    }
+
+    private func mealPercent(_ index: Int) -> Binding<Int> {
+        Binding(get: { profile.mealTargetPercents[index] },
+                set: { value in
+                    var all = profile.mealTargetPercents
+                    all[index] = value
+                    profile.mealTargetPercents = all
+                })
     }
 
     private var goalWeightInUnit: Binding<Double> {

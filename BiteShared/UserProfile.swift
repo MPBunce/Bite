@@ -83,6 +83,16 @@ final class UserProfile {
     /// Daily water goal, stored in US cups.
     var waterGoal: Double = 8
     var useCustomCalories: Bool = false
+    /// Earn calories from Apple Health steps/activity. The goal then starts from a
+    /// resting baseline instead of the activity-level multiplier.
+    var useActivityCalories: Bool = false
+    /// Daily minimum (fiber) and limits (sugar, sodium).
+    var fiberGoal: Double = 30
+    var sugarGoal: Double = 50
+    var sodiumGoal: Double = 2300
+    /// Per-meal calorie targets as % of the daily goal (Breakfast, Lunch, Dinner, Snacks).
+    var mealTargetsEnabled: Bool = false
+    var mealTargetsRaw: String = "25,35,30,10"
     var customCalories: Int = 2000
     /// Plus: different calorie targets per weekday (e.g. more on training days).
     var weekdayGoalsEnabled: Bool = false
@@ -127,7 +137,9 @@ final class UserProfile {
         return 10 * kg + 6.25 * cm - 5 * Double(age) + (sex == .male ? 5 : -161)
     }
 
-    var maintenanceCalories: Double { bmr * activity.multiplier }
+    var maintenanceCalories: Double {
+        bmr * (useActivityCalories ? ActivityLevel.sedentary.multiplier : activity.multiplier)
+    }
 
     /// 1 lb of fat ≈ 3,500 kcal, so 1 lb/week ≈ 500 kcal/day.
     var recommendedCalories: Int {
@@ -161,4 +173,23 @@ final class UserProfile {
     var proteinGoal: Double { Double(calorieGoal) * Double(proteinPercent) / 100 / 4 }
     var fatGoal: Double { Double(calorieGoal) * Double(fatPercent) / 100 / 9 }
     var macroPercentTotal: Int { carbsPercent + proteinPercent + fatPercent }
+
+    // MARK: Nutrient goals
+
+    var mealTargetPercents: [Int] {
+        get {
+            let values = mealTargetsRaw.split(separator: ",").map { Int($0) ?? 0 }
+            return values.count == Meal.allCases.count ? values : [25, 35, 30, 10]
+        }
+        set { mealTargetsRaw = newValue.map(String.init).joined(separator: ",") }
+    }
+
+    func mealPercent(_ meal: Meal) -> Int {
+        mealTargetPercents[Meal.allCases.firstIndex(of: meal) ?? 0]
+    }
+
+    /// Calorie target for one meal on a given day (respects weekday goals).
+    func mealTarget(_ meal: Meal, on date: Date) -> Int {
+        Int((Double(calorieGoal(on: date)) * Double(mealPercent(meal)) / 100).rounded())
+    }
 }

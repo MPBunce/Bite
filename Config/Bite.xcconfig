@@ -1,0 +1,7 @@
+// Shared build settings for the Bite app target.
+// API keys: the public default is below. Your real key goes in Secrets.xcconfig
+// (git-ignored), which overrides these values when it exists.
+
+USDA_API_KEY = DEMO_KEY
+
+#include? "Secrets.xcconfig"

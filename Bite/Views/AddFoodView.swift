@@ -47,6 +47,8 @@ struct AddFoodView: View {
     }
     @State private var justAdded: Set<PersistentIdentifier> = []
     @State private var loggedMealName: String?
+    @State private var selecting = false
+    @State private var selected: Set<PersistentIdentifier> = []
 
     private var results: [Food] {
         let base: [Food] = switch filter {
@@ -91,16 +93,30 @@ struct AddFoodView: View {
                                                description: Text(emptyMessage))
                     }
                     ForEach(results) { food in
-                        NavigationLink(value: food) {
-                            HStack {
-                                FoodRow(food: food)
-                                Button { quickLog(food) } label: {
-                                    Image(systemName: justAdded.contains(food.id)
-                                          ? "checkmark.circle.fill" : "plus.circle.fill")
+                        if selecting {
+                            // Multi-add: tap rows to tick them, then add them all at once.
+                            Button { toggleSelection(food) } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: selected.contains(food.id) ? "checkmark.circle.fill" : "circle")
                                         .font(.title2)
-                                        .contentTransition(.symbolEffect(.replace))
+                                        .foregroundStyle(selected.contains(food.id) ? Color.accentColor : .secondary)
+                                    FoodRow(food: food)
                                 }
-                                .buttonStyle(.borderless)
+                                .contentShape(Rectangle())
+                            }
+                            .tint(.primary)
+                        } else {
+                            NavigationLink(value: food) {
+                                HStack {
+                                    FoodRow(food: food)
+                                    Button { quickLog(food) } label: {
+                                        Image(systemName: justAdded.contains(food.id)
+                                              ? "checkmark.circle.fill" : "plus.circle.fill")
+                                            .font(.title2)
+                                            .contentTransition(.symbolEffect(.replace))
+                                    }
+                                    .buttonStyle(.borderless)
+                                }
                             }
                         }
                     }
@@ -129,6 +145,31 @@ struct AddFoodView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(justAdded.isEmpty ? "Cancel" : "Done") { dismiss() }
+                }
+                if filter != .meals {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(selecting ? "Cancel Select" : "Select") {
+                            withAnimation {
+                                selecting.toggle()
+                                selected.removeAll()
+                            }
+                        }
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if selecting && !selected.isEmpty {
+                    Button(action: addSelected) {
+                        Text("Add \(selected.count) \(selected.count == 1 ? "Food" : "Foods") to \(meal.title)")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .padding()
+                    .background(.bar)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .sheet(isPresented: $showingCreate) {
@@ -309,6 +350,22 @@ struct AddFoodView: View {
                 .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.borderless)
+    }
+
+    private func toggleSelection(_ food: Food) {
+        if selected.contains(food.id) { selected.remove(food.id) } else { selected.insert(food.id) }
+    }
+
+    /// Log one serving of every ticked food, in list order.
+    private func addSelected() {
+        let foodsToAdd = results.filter { selected.contains($0.id) }
+        for food in foodsToAdd {
+            context.insert(FoodEntry(food: food, servings: 1, meal: meal, date: date))
+            food.markUsed()
+        }
+        loggedMealName = "\(foodsToAdd.count) \(foodsToAdd.count == 1 ? "food" : "foods")"
+        selecting = false
+        selected.removeAll()
     }
 
     /// Log one serving straight from the list.

@@ -6,7 +6,7 @@ import SwiftData
 enum SharedStore {
     static let schema = Schema([
         Food.self, FoodEntry.self, ExerciseEntry.self, WaterEntry.self,
-        WeightEntry.self, UserProfile.self, SavedMeal.self,
+        WeightEntry.self, UserProfile.self, SavedMeal.self, ActivityDay.self,
     ])
 
     private static let iCloudKey = "iCloudSyncEnabled"

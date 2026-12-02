@@ -44,6 +44,8 @@ struct CSVExporter {
             predicate: #Predicate { $0.date >= start }, sortBy: [SortDescriptor(\.date)]))
         let weights = try context.fetch(FetchDescriptor<WeightEntry>(
             predicate: #Predicate { $0.date >= start }, sortBy: [SortDescriptor(\.date)]))
+        let activity = try context.fetch(FetchDescriptor<ActivityDay>(predicate: #Predicate { $0.date >= start }))
+        let activeByDay = Dictionary(activity.map { ($0.date.startOfDay, $0.activeCalories) }, uniquingKeysWith: max)
 
         let weightUnit = profile.weightUnit
         let waterUnit = profile.waterUnit
@@ -56,10 +58,11 @@ struct CSVExporter {
         // daily_summary.csv
         let foodByDay = Dictionary(grouping: foods, by: \.date.startOfDay)
         let exerciseByDay = Dictionary(grouping: exercises, by: \.date.startOfDay)
-        let days = Set(foodByDay.keys).union(exerciseByDay.keys).union(waterByDay.keys).sorted()
+        let days = Set(foodByDay.keys).union(exerciseByDay.keys).union(waterByDay.keys).union(activeByDay.keys).sorted()
         let summaryRows: [[String]] = days.map { day in
             let n = (foodByDay[day] ?? []).reduce(Nutrients.zero) { $0 + $1.nutrients }
-            let burned = (exerciseByDay[day] ?? []).reduce(0) { $0 + $1.caloriesBurned }
+            let burned = ActivityDay.burned(logged: (exerciseByDay[day] ?? []).reduce(0) { $0 + $1.caloriesBurned },
+                                            active: activeByDay[day] ?? 0)
             return [Self.day(day), Self.num(n.calories, 0), Self.num(burned, 0),
                     Self.num(n.calories - burned, 0), Self.num(n.carbs), Self.num(n.fat), Self.num(n.protein),
                     Self.num(n.fiber), Self.num(n.sugar), Self.num(n.sodium, 0),

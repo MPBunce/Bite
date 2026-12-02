@@ -117,3 +117,69 @@ struct CSVTests {
         #expect(CSVExporter.num(0.5, 0) == "0" || CSVExporter.num(0.5, 0) == "1")
     }
 }
+
+// MARK: - 1.1
+
+struct WeightTrendTests {
+    @Test func smoothingDampsSpikes() {
+        let trend = WeightTrend.smoothed([180, 184, 180])
+        #expect(trend[0] == 180)
+        #expect(trend[1] == 181)          // a 4 lb spike moves the trend only 1 lb
+        #expect(abs(trend[2] - 180.75) < 0.0001)
+    }
+
+    @Test func emptyInputGivesEmptyTrend() {
+        #expect(WeightTrend.smoothed([]).isEmpty)
+    }
+}
+
+struct ActivityTests {
+    @Test func burnedUsesHigherOfLoggedAndActive() {
+        #expect(ActivityDay.burned(logged: 300, active: 450) == 450)
+        #expect(ActivityDay.burned(logged: 500, active: 200) == 500)
+        #expect(ActivityDay.burned(logged: 0, active: 0) == 0)
+    }
+
+    @Test func summaryAddsOnlyTheExtraActivity() {
+        let day = ActivityDay(date: .now)
+        day.activeCalories = 450
+        day.steps = 9000
+        let summary = DaySummary(foods: [], exercises: [ExerciseEntry(date: .now, name: "Run", minutes: 30, caloriesBurned: 300)],
+                                 water: [], activity: [day])
+        #expect(summary.exerciseCalories == 450)
+        #expect(summary.activityAdjustment == 150)
+        #expect(summary.steps == 9000)
+    }
+}
+
+@MainActor
+struct MealTargetTests {
+    @Test func targetsSplitTheDailyGoal() throws {
+        let context = try makeContext()
+        let p = UserProfile()
+        context.insert(p)
+        p.useCustomCalories = true; p.customCalories = 2000
+        #expect(p.mealTarget(.breakfast, on: .now) == 500)
+        #expect(p.mealTarget(.lunch, on: .now) == 700)
+        p.mealTargetPercents = [30, 30, 30, 10]
+        #expect(p.mealTarget(.dinner, on: .now) == 600)
+        #expect(p.mealTargetsRaw == "30,30,30,10")
+    }
+
+    @Test func badStoredValueFallsBackToDefaults() throws {
+        let p = UserProfile()
+        p.mealTargetsRaw = "garbage"
+        #expect(p.mealTargetPercents == [25, 35, 30, 10])
+    }
+
+    @Test func activityModeUsesRestingBaseline() throws {
+        let context = try makeContext()
+        let p = UserProfile()
+        context.insert(p)
+        p.activity = .active
+        let full = p.maintenanceCalories
+        p.useActivityCalories = true
+        #expect(p.maintenanceCalories < full)
+        #expect(abs(p.maintenanceCalories - p.bmr * ActivityLevel.sedentary.multiplier) < 0.001)
+    }
+}

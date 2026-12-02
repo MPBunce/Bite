@@ -23,6 +23,7 @@ struct FoodDetailView: View {
     @State private var amountText: String
     @State private var amountMode: AmountMode = .servings
     @State private var meal: Meal
+    @State private var entryDate: Date = .now
 
     init(mode: Mode, meal: Meal = .suggested(), onComplete: @escaping () -> Void = {}) {
         self.mode = mode
@@ -34,6 +35,7 @@ struct FoodDetailView: View {
         case .edit(let entry):
             _amountText = State(initialValue: entry.servings.clean)
             _meal = State(initialValue: entry.meal)
+            _entryDate = State(initialValue: entry.date)
         }
     }
 
@@ -81,6 +83,10 @@ struct FoodDetailView: View {
             Section {
                 Picker("Meal", selection: $meal) {
                     ForEach(Meal.allCases) { Text($0.title).tag($0) }
+                }
+                if isEditing {
+                    // Move an entry to another day (e.g. logged on the wrong date).
+                    DatePicker("Day", selection: $entryDate, displayedComponents: .date)
                 }
                 LabeledContent("Serving Size", value: info.serving)
                 if gramsPerServing != nil {
@@ -179,6 +185,7 @@ struct FoodDetailView: View {
         case .edit(let entry):
             entry.servings = servings
             entry.meal = meal
+            entry.date = entryDate.startOfDay
             dismiss()
         }
     }

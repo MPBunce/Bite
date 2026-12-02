@@ -26,9 +26,16 @@ struct DaySummary {
     let foods: [FoodEntry]
     let exercises: [ExerciseEntry]
     let water: [WaterEntry]
+    var activity: [ActivityDay] = []
 
     var food: Nutrients { foods.reduce(.zero) { $0 + $1.nutrients } }
-    var exerciseCalories: Double { exercises.reduce(0) { $0 + $1.caloriesBurned } }
+    var loggedExerciseCalories: Double { exercises.reduce(0) { $0 + $1.caloriesBurned } }
+    var activeCalories: Double { activity.first?.activeCalories ?? 0 }
+    var steps: Double? { activity.first?.steps }
+    /// Total burned (logged workouts or Health activity, whichever is higher).
+    var exerciseCalories: Double { ActivityDay.burned(logged: loggedExerciseCalories, active: activeCalories) }
+    /// Extra calories earned from Health activity beyond logged workouts.
+    var activityAdjustment: Double { max(0, activeCalories - loggedExerciseCalories) }
     var exerciseMinutes: Int { exercises.reduce(0) { $0 + $1.minutes } }
     var waterCups: Double { water.reduce(0) { $0 + $1.cups } }
 
@@ -42,6 +49,7 @@ struct DayQuery<Content: View>: View {
     @Query private var foods: [FoodEntry]
     @Query private var exercises: [ExerciseEntry]
     @Query private var water: [WaterEntry]
+    @Query private var activity: [ActivityDay]
     private let content: (DaySummary) -> Content
 
     init(date: Date, @ViewBuilder content: @escaping (DaySummary) -> Content) {
@@ -53,11 +61,12 @@ struct DayQuery<Content: View>: View {
                            sort: \.createdAt)
         _water = Query(filter: #Predicate<WaterEntry> { $0.date >= start && $0.date < end },
                        sort: \.createdAt)
+        _activity = Query(filter: #Predicate<ActivityDay> { $0.date >= start && $0.date < end })
         self.content = content
     }
 
     var body: some View {
-        content(DaySummary(foods: foods, exercises: exercises, water: water))
+        content(DaySummary(foods: foods, exercises: exercises, water: water, activity: activity))
     }
 }
 

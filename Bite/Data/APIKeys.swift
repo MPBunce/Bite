@@ -1,9 +1,12 @@
 import Foundation
 
 enum APIKeys {
-    /// USDA FoodData Central key. Get a free one (1,000 requests/hour) at
-    /// https://fdc.nal.usda.gov/api-key-signup and paste it here.
-    /// "DEMO_KEY" works for trying things out but only allows a handful of searches per hour.
-    /// (api.data.gov keys are for rate limiting, not secrets, so shipping one in the app is normal.)
-    static let usda = "DEMO_KEY"
+    /// USDA FoodData Central key, injected at build time from Config/Secrets.xcconfig
+    /// (git-ignored) via the USDAAPIKey Info.plist entry. Falls back to the public,
+    /// heavily rate-limited DEMO_KEY when no personal key is set.
+    static let usda: String = {
+        let key = (Bundle.main.object(forInfoDictionaryKey: "USDAAPIKey") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return key.isEmpty || key.hasPrefix("$(") || key == "paste-your-key-here" ? "DEMO_KEY" : key
+    }()
 }

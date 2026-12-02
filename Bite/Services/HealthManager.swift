@@ -38,7 +38,8 @@ final class HealthManager {
     }
 
     private var readTypes: Set<HKObjectType> {
-        [HKQuantityType(.bodyMass), HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned)]
+        [HKQuantityType(.bodyMass), HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned),
+         HKQuantityType(.stepCount)]
     }
 
     // MARK: - Setup
@@ -144,10 +145,58 @@ final class HealthManager {
         do {
             try await importWorkouts(context: context)
             try await importWeights(context: context)
+            if profile.useActivityCalories {
+                try await importActivity(context: context)
+            }
             syncCurrentWeight(profile: profile, context: context)
         } catch {
             report(error)
         }
+    }
+
+    /// Daily steps and active calories for the last week (today included).
+    func importActivity(context: ModelContext) async throws {
+        guard isEnabled, isAvailable else { return }
+        let since = Date.now.startOfDay.adding(days: -6)
+        async let steps = dailySums(.stepCount, unit: .count(), since: since)
+        async let active = dailySums(.activeEnergyBurned, unit: .kilocalorie(), since: since)
+        let (stepsByDay, activeByDay) = try await (steps, active)
+
+        let existing = (try? context.fetch(FetchDescriptor<ActivityDay>(predicate: #Predicate { $0.date >= since }))) ?? []
+        var byDay = Dictionary(existing.map { ($0.date.startOfDay, $0) }, uniquingKeysWith: { a, _ in a })
+        for day in Set(stepsByDay.keys).union(activeByDay.keys) {
+            let record = byDay[day] ?? {
+                let new = ActivityDay(date: day)
+                context.insert(new)
+                return new
+            }()
+            record.steps = stepsByDay[day] ?? 0
+            record.activeCalories = activeByDay[day] ?? 0
+            record.updatedAt = .now
+            byDay[day] = record
+        }
+    }
+
+    /// Turning the feature off removes imported activity so totals go back to logged workouts only.
+    func clearActivity(context: ModelContext) {
+        try? context.delete(model: ActivityDay.self)
+    }
+
+    private func dailySums(_ id: HKQuantityTypeIdentifier, unit: HKUnit, since: Date) async throws -> [Date: Double] {
+        let type = HKQuantityType(id)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: type, predicate: HKQuery.predicateForSamples(withStart: since, end: nil)),
+            options: .cumulativeSum,
+            anchorDate: since,
+            intervalComponents: DateComponents(day: 1))
+        let collection = try await descriptor.result(for: store)
+        var result: [Date: Double] = [:]
+        collection.enumerateStatistics(from: since, to: .now) { statistics, _ in
+            if let sum = statistics.sumQuantity() {
+                result[statistics.startDate.startOfDay] = sum.doubleValue(for: unit)
+            }
+        }
+        return result
     }
 
     private func importWorkouts(context: ModelContext) async throws {

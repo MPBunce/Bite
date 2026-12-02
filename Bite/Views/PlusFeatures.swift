@@ -42,6 +42,7 @@ private struct ReportContent: View {
     @Query private var foods: [FoodEntry]
     @Query private var exercises: [ExerciseEntry]
     @Query(sort: \WeightEntry.date) private var weights: [WeightEntry]
+    @Query private var activity: [ActivityDay]
 
     init(profile: UserProfile, days: Int) {
         self.profile = profile
@@ -51,6 +52,7 @@ private struct ReportContent: View {
         _foods = Query(filter: #Predicate<FoodEntry> { $0.date >= start })
         _exercises = Query(filter: #Predicate<ExerciseEntry> { $0.date >= start })
         _weights = Query(filter: #Predicate<WeightEntry> { $0.date >= start }, sort: \.date)
+        _activity = Query(filter: #Predicate<ActivityDay> { $0.date >= start })
     }
 
     private struct DayStat: Identifiable {
@@ -66,10 +68,13 @@ private struct ReportContent: View {
     private var dayStats: [DayStat] {
         let foodByDay = Dictionary(grouping: foods, by: \.date.startOfDay)
         let burnedByDay = Dictionary(grouping: exercises, by: \.date.startOfDay)
+        let activeByDay = Dictionary(activity.map { ($0.date.startOfDay, $0.activeCalories) }, uniquingKeysWith: max)
         return foodByDay.keys.sorted().map { day in
             DayStat(date: day,
                     food: (foodByDay[day] ?? []).reduce(.zero) { $0 + $1.nutrients },
-                    burned: (burnedByDay[day] ?? []).reduce(0) { $0 + $1.caloriesBurned },
+                    burned: ActivityDay.burned(
+                        logged: (burnedByDay[day] ?? []).reduce(0) { $0 + $1.caloriesBurned },
+                        active: activeByDay[day] ?? 0),
                     goal: profile.calorieGoal(on: day))
         }
     }

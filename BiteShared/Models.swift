@@ -309,3 +309,22 @@ final class SavedMeal {
 
     var nutrients: Nutrients { items.reduce(.zero) { $0 + $1.nutrients } }
 }
+
+// MARK: - Daily activity from Apple Health
+
+/// Steps and active calories for one day, imported from Apple Health
+/// (only when "Count Steps & Activity" is on).
+@Model
+final class ActivityDay {
+    var date: Date = Date.now
+    var steps: Double = 0
+    var activeCalories: Double = 0
+    var updatedAt: Date = Date.now
+
+    init(date: Date) { self.date = date.startOfDay }
+
+    /// Calories burned for a day: logged workouts, or Health's active calories if higher.
+    /// Workouts recorded by a Watch are already part of active calories, so taking the
+    /// larger value (rather than adding) avoids counting them twice.
+    static func burned(logged: Double, active: Double) -> Double { max(logged, active) }
+}
