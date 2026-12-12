@@ -162,6 +162,8 @@ struct OnboardingView: View {
                 Text(summaryText)
                     .font(.subheadline).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                SourcesButton(label: "How this is calculated")
+                    .frame(maxWidth: .infinity)
             }
         }
     }

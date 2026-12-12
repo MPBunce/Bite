@@ -21,6 +21,7 @@ struct ProfileView: View {
                             .contentTransition(.numericText())
                         Text("Maintenance ≈ \(profile.maintenanceCalories.kcal) cal · BMR \(profile.bmr.kcal)")
                             .font(.caption).foregroundStyle(.secondary)
+                        SourcesButton(label: "How this is calculated").padding(.top, 4)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
@@ -101,7 +102,10 @@ struct ProfileView: View {
                 } header: {
                     Text("Nutrient Goals")
                 } footer: {
-                    Text("Common guidelines: 25–38 g fiber, under 50 g sugar and 2,300 mg sodium a day.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Common guidelines: 25–38 g fiber, under 50 g sugar and 2,300 mg sodium a day.")
+                        SourcesButton()
+                    }
                 }
 
                 Section {
@@ -234,6 +238,9 @@ struct ProfileView: View {
 
                 Section {
                     NavigationLink("My Foods") { MyFoodsView() }
+                    NavigationLink { SourcesView(inSheet: false) } label: {
+                        Label("Sources & Health Info", systemImage: "book.pages")
+                    }
                     Button("Redo Setup") { profile.hasOnboarded = false }
                 }
             }

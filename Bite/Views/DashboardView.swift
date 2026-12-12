@@ -89,7 +89,11 @@ struct CaloriesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Calories").font(.title3.bold())
+            HStack {
+                Text("Calories").font(.title3.bold())
+                Spacer()
+                SourcesButton()
+            }
             Text("Remaining = Goal − Food + Exercise")
                 .font(.caption).foregroundStyle(.secondary)
 
@@ -135,7 +139,11 @@ struct MacrosCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Macros").font(.title3.bold())
+            HStack {
+                Text("Macros").font(.title3.bold())
+                Spacer()
+                SourcesButton()
+            }
             HStack {
                 ring("Carbs", consumed.carbs, profile.carbsGoal, Theme.carbs)
                 Spacer()

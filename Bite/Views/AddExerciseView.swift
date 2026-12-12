@@ -86,7 +86,10 @@ struct ExerciseLogForm: View {
                 ), unit: "cal")
             } footer: {
                 if activity != nil {
-                    Text("Estimated from your weight (\(weightUnit.format(weightLbs))). You can override it.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Estimated from your weight (\(weightUnit.format(weightLbs))) using the Compendium of Physical Activities. You can override it.")
+                        SourcesButton()
+                    }
                 }
             }
         }
