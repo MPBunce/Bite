@@ -92,6 +92,7 @@ enum BiteLink: String {
     case scan
     case addWater = "add-water"
     case diary
+    case quickAdd = "quick-add"
 
     var url: URL { URL(string: "bite://\(rawValue)")! }
 

@@ -54,6 +54,63 @@ struct BiteProvider: TimelineProvider {
 struct BiteWidgetsBundle: WidgetBundle {
     var body: some Widget {
         CaloriesWidget()
+        QuickAddWidget()
+    }
+}
+
+/// One tap to type in calories: opens Quick Add straight away. Made for the Lock Screen.
+struct QuickAddWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "BiteQuickAdd", provider: BiteProvider()) { entry in
+            QuickAddWidgetView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+                .widgetURL(BiteLink.quickAdd.url)
+        }
+        .configurationDisplayName("Quick Add")
+        .description("Opens Bite ready to type in calories.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .systemSmall])
+    }
+}
+
+struct QuickAddWidgetView: View {
+    let entry: BiteEntry
+    @Environment(\.widgetFamily) private var family
+
+    private var leftText: String {
+        let r = entry.snapshot.remaining
+        return "\(Int(abs(r).rounded()).formatted()) cal \(r < 0 ? "over" : "left")"
+    }
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 1) {
+                    Image(systemName: "plus").font(.title2.bold())
+                    Text("Cal").font(.caption2.bold())
+                }
+            }
+            .accessibilityLabel("Quick add calories")
+        case .accessoryRectangular:
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle.fill").font(.title)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Quick Add").font(.headline).widgetAccentable()
+                    Text(leftText).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        default:
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 44)).foregroundStyle(brand)
+                Spacer(minLength: 0)
+                Text("Quick Add").font(.headline)
+                Text(leftText).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
     }
 }
 

@@ -6,6 +6,7 @@ struct DashboardView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.modelContext) private var context
     @State private var showingAddFood = false
+    @State private var showingQuickAdd = false
     @State private var showingScanner = false
     @State private var showingAddExercise = false
     @State private var showingLogWeight = false
@@ -47,6 +48,9 @@ struct DashboardView: View {
                     }
                 }
             }
+            .sheet(isPresented: $showingQuickAdd) {
+                QuickAddView(date: .now, meal: .suggested())
+            }
             .sheet(isPresented: $showingAddFood) {
                 AddFoodView(date: .now, meal: .suggested())
             }
@@ -59,7 +63,7 @@ struct DashboardView: View {
             .sheet(isPresented: $showingLogWeight) {
                 LogWeightView(profile: profile)
             }
-            // Widget buttons (bite://log-food, bite://scan, bite://add-water).
+            // Widget buttons (bite://log-food, bite://scan, bite://add-water, bite://quick-add).
             .onChange(of: appState.pendingLink, initial: true) { _, link in
                 guard let link else { return }
                 appState.pendingLink = nil
@@ -68,6 +72,7 @@ struct DashboardView: View {
                 case .scan: showingScanner = true
                 case .addWater: context.insert(WaterEntry(date: .now, cups: profile.waterUnit.glassInCups))
                 case .diary: break
+                case .quickAdd: showingQuickAdd = true
                 }
             }
         }

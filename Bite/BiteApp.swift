@@ -42,7 +42,7 @@ final class AppState {
         case .diary:
             selectedDate = .now
             selectedTab = .diary
-        case .logFood, .scan, .addWater:
+        case .logFood, .scan, .addWater, .quickAdd:
             selectedTab = .dashboard
             pendingLink = link
         }
