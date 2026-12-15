@@ -183,3 +183,35 @@ struct MealTargetTests {
         #expect(abs(p.maintenanceCalories - p.bmr * ActivityLevel.sedentary.multiplier) < 0.001)
     }
 }
+
+@MainActor
+struct StarterNutrientTests {
+    @Test func everyStarterFoodHasFiberSugarAndSodium() {
+        let names = Set(FoodDatabase.items.map(\.name))
+        #expect(names == Set(FoodDatabase.extras.keys))
+    }
+
+    @Test func oldStarterFoodsAndTheirEntriesGetFilledIn() throws {
+        // No iCloud: a fetch on a store that's trying to sync hangs in the test host.
+        let container = try ModelContainer(
+            for: UserProfile.self, Food.self, FoodEntry.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = ModelContext(container)
+        let defaults = UserDefaults(suiteName: "StarterNutrientTests-\(UUID())")!
+        // As 1.0 seeded it: no fiber, sugar or sodium.
+        let apple = Food(name: "Apple", servingSize: 1, servingUnit: "medium",
+                         calories: 95, protein: 0.5, carbs: 25, fat: 0.3, isCustom: false)
+        let edited = Food(name: "Banana", servingSize: 1, servingUnit: "medium",
+                          calories: 120, protein: 1.3, carbs: 27, fat: 0.4, isCustom: false)
+        context.insert(apple); context.insert(edited)
+        let entry = FoodEntry(food: apple, servings: 2, meal: .snacks, date: .now)
+        context.insert(entry)
+
+        FoodSeeder.addMissingNutrients(context, defaults: defaults)
+
+        #expect(apple.fiber == 4.4 && apple.sugar == 19 && apple.sodium == 2)
+        #expect(entry.nutrients.fiber == 8.8)
+        // The user changed this one's calories, so it's left alone.
+        #expect(edited.fiber == 0)
+    }
+}

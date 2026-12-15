@@ -64,6 +64,7 @@ struct RootView: View {
         }
         .task {
             FoodSeeder.seedIfNeeded(context)
+            FoodSeeder.addMissingNutrients(context)
             DuplicateCleaner.run(context)
             #if DEBUG
             DemoData.seedIfRequested(context)

@@ -113,6 +113,47 @@ enum FoodDatabase {
         i("Chocolate chip cookie", 1, "medium", 78, 1, 9.3, 4.5),
         i("Glazed donut", 1, "donut", 260, 3, 31, 14),
     ]
+
+    /// Fiber (g), sugar (g) and sodium (mg) per serving for the starter foods, by name.
+    /// Approximations from USDA FoodData Central (unsalted where USDA lists both).
+    static let extras: [String: (fiber: Double, sugar: Double, sodium: Double)] = [
+        "Egg, large": (0, 0.2, 71), "Egg white, large": (0, 0.2, 55),
+        "Oatmeal, cooked": (4, 0.6, 9), "Rolled oats, dry": (4, 1, 0),
+        "Greek yogurt, plain nonfat": (0, 5.5, 61), "Cottage cheese, low fat": (0, 4, 410),
+        "Bacon": (0, 0, 137), "Pancake": (0.5, 2, 220), "Bagel, plain": (2.4, 5, 443),
+        "Whole wheat bread": (1.9, 1.4, 146), "White bread": (0.6, 1.4, 127),
+        "Peanut butter": (1.9, 3, 136), "Butter": (0, 0, 91), "Cheddar cheese": (0, 0.1, 185),
+        "String cheese": (0, 0, 200), "Milk, 2%": (0, 12, 115), "Milk, whole": (0, 12, 105),
+        "Almond milk, unsweetened": (0.5, 0, 170),
+        "Banana": (3.1, 14.4, 1), "Apple": (4.4, 19, 2), "Orange": (3.1, 12.2, 0),
+        "Blueberries": (3.6, 14.7, 1), "Strawberries": (3, 7.4, 2), "Grapes": (1.4, 23, 3),
+        "Avocado": (5, 0.3, 5),
+        "Chicken breast, grilled": (0, 0, 84), "Chicken thigh, roasted": (0, 0, 100),
+        "Ground beef 85/15, cooked": (0, 0, 85), "Sirloin steak, cooked": (0, 0, 65),
+        "Pork chop, cooked": (0, 0, 70), "Salmon, baked": (0, 0, 70),
+        "Tuna, canned in water": (0, 0, 210), "Shrimp, cooked": (0, 0, 125),
+        "Turkey breast, deli": (0, 1, 500), "Tofu, firm": (1, 0.5, 10),
+        "Whey protein powder": (0, 2, 60), "Protein bar": (3, 6, 200),
+        "Black beans, cooked": (7.5, 0.3, 1), "Lentils, cooked": (7.8, 1.8, 2),
+        "White rice, cooked": (0.6, 0.1, 2), "Brown rice, cooked": (3.5, 0.7, 10),
+        "Pasta, cooked": (2.5, 0.8, 1), "Quinoa, cooked": (5.2, 1.6, 13),
+        "Potato, baked": (3.8, 2, 17), "Sweet potato, baked": (3.8, 7.4, 41),
+        "Flour tortilla": (1.7, 1, 350), "Corn tortilla": (1.5, 0.2, 11),
+        "Broccoli": (2.4, 1.5, 30), "Spinach, raw": (0.7, 0.1, 24),
+        "Mixed salad greens": (2, 1, 30), "Carrot": (1.7, 2.9, 42), "Green beans": (2.7, 3.3, 6),
+        "Tomato": (1.5, 3.2, 6), "Cucumber": (0.5, 1.7, 2), "Bell pepper": (2.5, 5, 5),
+        "Almonds": (3.5, 1.2, 0), "Olive oil": (0, 0, 0), "Hummus": (1.8, 0.1, 130),
+        "Dark chocolate": (3.1, 6.8, 6), "Potato chips": (1.3, 0.1, 148),
+        "Popcorn, air-popped": (3.6, 0.2, 2), "Granola bar": (1.5, 8, 80),
+        "Cheese pizza": (2.5, 3.8, 640), "Cheeseburger": (2, 9, 1000),
+        "French fries": (4.4, 0.3, 260), "Chicken burrito": (8, 4, 1500),
+        "Chicken Caesar salad": (3, 4, 1000), "Turkey sandwich": (4, 6, 1100),
+        "Chicken noodle soup": (0.5, 0.7, 800), "California roll": (3, 7, 460),
+        "Coffee, black": (0, 0, 5), "Latte, 2% milk": (0, 17, 170), "Orange juice": (0.5, 21, 2),
+        "Cola": (0, 39, 45), "Beer": (0, 0, 14), "Red wine": (0, 0.9, 6),
+        "Vanilla ice cream": (0.5, 14, 53), "Chocolate chip cookie": (0.4, 5, 60),
+        "Glazed donut": (1, 14, 200),
+    ]
 }
 
 enum FoodSeeder {
@@ -123,11 +164,45 @@ enum FoodSeeder {
         guard (try? context.fetchCount(descriptor)) == 0 else { return }
 
         for item in FoodDatabase.items {
-            context.insert(Food(name: item.name, servingSize: item.size, servingUnit: item.unit,
-                                calories: item.cal, protein: item.protein, carbs: item.carbs,
-                                fat: item.fat, isCustom: false))
+            let food = Food(name: item.name, servingSize: item.size, servingUnit: item.unit,
+                            calories: item.cal, protein: item.protein, carbs: item.carbs,
+                            fat: item.fat, isCustom: false)
+            if let x = FoodDatabase.extras[item.name] {
+                food.fiber = x.fiber; food.sugar = x.sugar; food.sodium = x.sodium
+            }
+            context.insert(food)
         }
         try? context.save()
+    }
+
+    /// Before 1.1 the starter foods had no fiber, sugar or sodium, so those bars read 0.
+    /// Fill them in on starter foods, and on diary entries logged from them, where all
+    /// three are still 0. Runs once; anything the user edited keeps their numbers.
+    @MainActor
+    static func addMissingNutrients(_ context: ModelContext, defaults: UserDefaults = .standard) {
+        let flag = "starterNutrientsAdded"
+        guard !defaults.bool(forKey: flag) else { return }
+        let starters = Dictionary(FoodDatabase.items.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+
+        let foods = (try? context.fetch(FetchDescriptor<Food>(predicate: #Predicate { $0.isCustom == false }))) ?? []
+        for food in foods where food.barcode == nil && food.usdaID == nil && food.recipeData == nil
+            && food.fiber == 0 && food.sugar == 0 && food.sodium == 0 {
+            guard let item = starters[food.name], let x = FoodDatabase.extras[food.name],
+                  food.servingSize == item.size, food.servingUnit == item.unit,
+                  food.calories == item.cal else { continue }
+            food.fiber = x.fiber; food.sugar = x.sugar; food.sodium = x.sodium
+        }
+
+        let entries = (try? context.fetch(FetchDescriptor<FoodEntry>())) ?? []
+        for entry in entries where entry.brand.isEmpty
+            && entry.fiberPerServing == 0 && entry.sugarPerServing == 0 && entry.sodiumPerServing == 0 {
+            guard let item = starters[entry.name], let x = FoodDatabase.extras[entry.name],
+                  entry.servingDescription == "\(item.size.clean) \(item.unit)",
+                  entry.caloriesPerServing == item.cal else { continue }
+            entry.fiberPerServing = x.fiber; entry.sugarPerServing = x.sugar; entry.sodiumPerServing = x.sodium
+        }
+        try? context.save()
+        defaults.set(true, forKey: flag)
     }
 }
 
