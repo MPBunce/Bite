@@ -75,8 +75,10 @@ struct ProfileView: View {
                     Text("By default your goal is calculated with the Mifflin-St Jeor equation from your stats, activity level and weekly goal.")
                 }
 
+                DietSection(profile: profile)
+
                 Section {
-                    macroStepper("Carbs", $profile.carbsPercent, grams: profile.carbsGoal, Theme.carbs)
+                    macroStepper(profile.useNetCarbs ? "Net Carbs" : "Carbs", $profile.carbsPercent, grams: profile.carbsGoal, Theme.carbs)
                     macroStepper("Fat", $profile.fatPercent, grams: profile.fatGoal, Theme.fat)
                     macroStepper("Protein", $profile.proteinPercent, grams: profile.proteinGoal, Theme.protein)
                 } header: {
@@ -134,6 +136,8 @@ struct ProfileView: View {
                     }
                 }
 
+
+                FastingSection(profile: profile)
                 Section("Water") {
                     Stepper(value: waterGoalInUnit,
                             in: profile.waterUnit.glass...profile.waterUnit.fromCups(20),

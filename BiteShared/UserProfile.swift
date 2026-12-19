@@ -98,6 +98,15 @@ final class UserProfile {
     var weekdayGoalsEnabled: Bool = false
     /// Calorie offsets Sunday…Saturday, comma-separated (SwiftData-friendly).
     var weekdayAdjustmentsRaw: String = "0,0,0,0,0,0,0"
+    /// Count carbs minus fiber (keto turns this on).
+    var useNetCarbs: Bool = false
+    /// Flag foods outside the whole-food rule (see `WholeFoods`).
+    var wholeFoodsOnly: Bool = false
+    var fastingRaw: String = FastingPlan.off.rawValue
+    /// 5:2 low-calorie days, as `Calendar` weekday - 1 (0 = Sunday), comma-separated.
+    var fastingLowDaysRaw: String = "1,4"
+    /// "Start fast now", for food that wasn't logged.
+    var fastStartedAt: Date?
     var weightUnitRaw: String = WeightUnit.lb.rawValue
     var waterUnitRaw: String = WaterUnit.cups.rawValue
 
@@ -161,6 +170,7 @@ final class UserProfile {
     }
 
     func calorieGoal(on date: Date) -> Int {
+        if isLowCalorieDay(date) { return lowDayCalories }
         guard weekdayGoalsEnabled else { return baseCalorieGoal }
         let index = Calendar.current.component(.weekday, from: date) - 1
         return max(1000, baseCalorieGoal + weekdayAdjustments[index])
@@ -173,6 +183,34 @@ final class UserProfile {
     var proteinGoal: Double { Double(calorieGoal) * Double(proteinPercent) / 100 / 4 }
     var fatGoal: Double { Double(calorieGoal) * Double(fatPercent) / 100 / 9 }
     var macroPercentTotal: Int { carbsPercent + proteinPercent + fatPercent }
+
+    // MARK: Diet and fasting
+
+    var diet: DietPlan { DietPlan.matching(carbs: carbsPercent, protein: proteinPercent, fat: fatPercent) }
+
+    /// Fills in the preset's macros. Keto counts net carbs; the others don't.
+    func apply(_ plan: DietPlan) {
+        guard let split = plan.split else { return }
+        carbsPercent = split.carbs; proteinPercent = split.protein; fatPercent = split.fat
+        useNetCarbs = plan == .keto
+    }
+
+    var fasting: FastingPlan {
+        get { FastingPlan(rawValue: fastingRaw) ?? .off }
+        set { fastingRaw = newValue.rawValue }
+    }
+
+    var fastingLowDays: Set<Int> {
+        get { Set(fastingLowDaysRaw.split(separator: ",").compactMap { Int($0) }.filter { (0..<7).contains($0) }) }
+        set { fastingLowDaysRaw = newValue.sorted().map(String.init).joined(separator: ",") }
+    }
+
+    /// The 5:2 low-day target: about a quarter of maintenance, commonly 500 for women and 600 for men.
+    var lowDayCalories: Int { sex == .male ? 600 : 500 }
+
+    func isLowCalorieDay(_ date: Date) -> Bool {
+        fasting == .fiveTwo && fastingLowDays.contains(Calendar.current.component(.weekday, from: date) - 1)
+    }
 
     // MARK: Nutrient goals
 

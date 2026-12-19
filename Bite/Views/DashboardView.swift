@@ -17,10 +17,12 @@ struct DashboardView: View {
                 DayQuery(date: .now) { day in
                     VStack(spacing: 16) {
                         StreakBanner()
+                        if profile.fasting != .off { FastingCard(profile: profile) }
                         CaloriesCard(goal: profile.calorieGoal,
                                      food: day.food.calories,
                                      exercise: day.exerciseCalories)
                         MacrosCard(consumed: day.food, profile: profile)
+                        if profile.wholeFoodsOnly { WholeFoodsCard(foods: day.foods) }
                         HStack(alignment: .top, spacing: 16) {
                             ExerciseTile(minutes: day.exerciseMinutes, calories: day.exerciseCalories,
                                          steps: day.steps) {
@@ -150,7 +152,11 @@ struct MacrosCard: View {
                 SourcesButton()
             }
             HStack {
-                ring("Carbs", consumed.carbs, profile.carbsGoal, Theme.carbs)
+                if profile.useNetCarbs {
+                    ring("Net Carbs", consumed.netCarbs, profile.carbsGoal, Theme.carbs)
+                } else {
+                    ring("Carbs", consumed.carbs, profile.carbsGoal, Theme.carbs)
+                }
                 Spacer()
                 ring("Fat", consumed.fat, profile.fatGoal, Theme.fat)
                 Spacer()

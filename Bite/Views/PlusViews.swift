@@ -84,6 +84,8 @@ struct PlusPaywallView: View {
                                 "Monthly and yearly trends, your top calorie sources, how often you hit your goal and your best streak.")
                         feature("calendar.badge.clock", "Weekday calorie goals",
                                 "Eat more on training days and less on rest days, with a separate target for each day of the week.")
+                        feature("timer", "Fasting history",
+                                "Every fast you've done, your average and longest, how often you reached your goal and your streak.")
                         feature("heart.fill", "Support an indie app",
                                 "A one-time purchase with no subscription. Plus is yours forever, on all your devices.")
                     }

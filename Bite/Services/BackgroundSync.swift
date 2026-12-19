@@ -98,5 +98,8 @@ struct BackgroundSync: View {
     private func writeWidgetSnapshot() {
         WidgetSnapshot.refresh(from: context)
         Reminders.skipTodayIfLogged(context: context)
+        if let profile = try? context.fetch(FetchDescriptor<UserProfile>()).first {
+            FastingAlerts.update(profile: profile, context: context)
+        }
     }
 }
