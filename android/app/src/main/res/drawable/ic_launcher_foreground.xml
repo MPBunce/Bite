@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A heavy "U" in ember, inside the adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#22B875"
+        android:pathData="M35,30 L46,30 L46,59 Q46,68 54,68 Q62,68 62,59 L62,30 L73,30 L73,59 Q73,79 54,79 Q35,79 35,59 Z" />
+</vector>
