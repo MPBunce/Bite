@@ -85,7 +85,7 @@ struct FastingSection: View {
 
     var body: some View {
         Section {
-            Picker("Plan", selection: Binding(get: { profile.fasting }, set: {
+            Picker("Fasting", selection: Binding(get: { profile.fasting }, set: {
                 profile.fasting = $0
                 FastingAlerts.update(profile: profile, context: context)
             })) {

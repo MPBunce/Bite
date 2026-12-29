@@ -77,6 +77,8 @@ struct ProfileView: View {
 
                 DietSection(profile: profile)
 
+                FastingSection(profile: profile)
+
                 Section {
                     macroStepper(profile.useNetCarbs ? "Net Carbs" : "Carbs", $profile.carbsPercent, grams: profile.carbsGoal, Theme.carbs)
                     macroStepper("Fat", $profile.fatPercent, grams: profile.fatGoal, Theme.fat)
@@ -136,8 +138,6 @@ struct ProfileView: View {
                     }
                 }
 
-
-                FastingSection(profile: profile)
                 Section("Water") {
                     Stepper(value: waterGoalInUnit,
                             in: profile.waterUnit.glass...profile.waterUnit.fromCups(20),
