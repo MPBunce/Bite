@@ -83,12 +83,13 @@ struct DietTests {
 
     @Test func wholeFoodRuleFlagsTheRightFoods() {
         for name in ["Grilled chicken breast", "Salmon fillet", "Eggs, scrambled", "Banana", "Broccoli",
-                     "Cauliflower Rice", "Unsweetened almond milk", "Steak", "Sweet potato"] {
+                     "Cauliflower Rice", "Unsweetened almond milk", "Steak", "Sweet potato",
+                     "2% Milk", "Latte, 2% milk", "Greek yogurt", "Cheddar cheese"] {
             #expect(WholeFoods.verdict(for: name) == .whole, "\(name)")
         }
         let off: [(String, String)] = [("Whole wheat bread", "Bread"), ("Spaghetti", "Pasta"),
                                        ("Brown rice", "Rice"), ("Flour tortilla", "Tortillas"),
-                                       ("IPA beer", "Alcohol"), ("2% Milk", "Milk"), ("Oat latte", "Milk"),
+                                       ("IPA beer", "Alcohol"), ("Chocolate milk", "Processed"), ("Milkshake", "Processed"),
                                        ("Potato chips", "Processed"), ("Protein bar", "Processed")]
         for (name, reason) in off { #expect(WholeFoods.verdict(for: name) == .off(reason: reason), "\(name)") }
     }

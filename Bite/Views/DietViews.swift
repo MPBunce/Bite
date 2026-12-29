@@ -53,7 +53,7 @@ struct DietSection: View {
                 Text(profile.diet.detail)
                 if profile.useNetCarbs { Text("Net carbs are carbs minus fiber.") }
                 if profile.wholeFoodsOnly {
-                    Text("Meat, fish, eggs, fruit and vegetables. Bread, pasta, rice, tortillas, processed foods, alcohol and milk are flagged on your Today screen.")
+                    Text("Meat, fish, eggs, dairy, fruit and vegetables. Bread, pasta, rice, tortillas, processed foods and alcohol are flagged on your Today screen.")
                 }
                 if !WholeFoodPlan.isOn(profile) {
                     Text("The whole-food plan turns on Whole Foods Only and 16:8 fasting, and keeps you in a calorie deficit.")

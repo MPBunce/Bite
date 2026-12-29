@@ -172,8 +172,8 @@ struct FastingClock {
 
 // MARK: - Whole foods only
 
-/// The whole-food rule: meat, fish, eggs, fruit and vegetables are in; bread, pasta, rice,
-/// tortillas, processed foods, alcohol and milk are out. Logged foods carry only a name, so this
+/// The whole-food rule: meat, fish, eggs, dairy, fruit and vegetables are in; bread, pasta, rice,
+/// tortillas, processed foods and alcohol are out. Logged foods carry only a name, so this
 /// goes by words in the name, and errs toward letting a food through when it can't tell.
 enum WholeFoods {
     enum Verdict: Equatable { case whole, off(reason: String) }
@@ -189,17 +189,16 @@ enum WholeFoods {
         ("Tortillas", ["tortilla", "tortillas", "taco", "tacos", "burrito", "quesadilla", "nachos", "enchilada"]),
         ("Alcohol", ["beer", "wine", "vodka", "whiskey", "whisky", "rum", "gin", "tequila", "cocktail",
                      "margarita", "cider", "lager", "ale", "ipa", "seltzer", "sake", "champagne", "prosecco"]),
-        ("Milk", ["milk", "latte", "cappuccino", "milkshake", "frappuccino"]),
         ("Processed", ["chips", "crisps", "soda", "cola", "candy", "chocolate", "cookie", "cookies", "cake",
                        "donut", "doughnut", "pizza", "cereal", "granola", "bar", "fries", "hot dog", "sausage",
                        "bacon", "ham", "salami", "pepperoni", "jerky", "nuggets", "ice cream", "pastry",
-                       "pie", "syrup", "sweetened", "frosted", "energy drink", "protein shake", "oreo"]),
+                       "pie", "syrup", "sweetened", "frosted", "energy drink", "protein shake", "oreo",
+                       "milkshake", "frappuccino"]),
     ]
 
-    /// Words that keep a food in even when an excluded word appears ("coconut milk" isn't dairy,
-    /// "cauliflower rice" isn't rice, "lettuce wrap" isn't bread).
-    static let exceptions = ["coconut milk", "almond milk", "cauliflower rice", "lettuce wrap",
-                             "collard wrap"]
+    /// Words that keep a food in even when an excluded word appears ("cauliflower rice" isn't
+    /// rice, "lettuce wrap" isn't bread).
+    static let exceptions = ["cauliflower rice", "lettuce wrap", "collard wrap"]
 
     static func verdict(for name: String) -> Verdict {
         var text = " " + name.lowercased().map { $0.isLetter ? $0 : " " }.reduce(into: "") { $0.append($1) } + " "
